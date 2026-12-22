@@ -41,10 +41,22 @@ const path = require('path');
   const intro = await snap('web_intro');
 
   // The on-screen A button, held through the start of the race.
-  const btnA = page.locator('.btn[data-k=KeyA]');
-  await btnA.dispatchEvent('pointerdown', { pointerId: 1 });
+  const at = async sel => { const r = await page.locator(sel).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  const on = () => page.evaluate(() => [...document.querySelectorAll('.btn.on')].map(b => b.dataset.k).join());
+  const pads = [];
+  await page.mouse.move(...await at('[data-k=KeyA]'));
+  await page.mouse.down();
+  pads.push(await on());
   await page.waitForTimeout(150);
-  await btnA.dispatchEvent('pointerup', { pointerId: 1 });
+  await page.mouse.up();
+  // One press that slides from left to right across the D-pad.
+  await page.mouse.move(...await at('[data-k=ArrowLeft]'));
+  await page.mouse.down();
+  pads.push(await on());
+  await page.mouse.move(...await at('[data-k=ArrowRight]'));
+  pads.push(await on());
+  await page.mouse.up();
+  pads.push(await on());
   await page.waitForTimeout(800);
   const play = await snap('web_play');
 
@@ -54,6 +66,23 @@ const path = require('path');
   }
   const moved = await snap('web_moved');
 
+  // Phone layouts: everything in view and nothing wider than the screen.
+  const fits = [];
+  for (const [name, width, height] of [['portrait', 390, 780], ['landscape', 780, 360]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(400);
+    await snap('web_' + name);
+    const bad = await page.evaluate(() => {
+      const out = [...document.querySelectorAll('#screen,.dpad,.ab')].filter(e => {
+        const r = e.getBoundingClientRect();
+        return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight;
+      }).map(e => e.id || e.className);
+      if (document.documentElement.scrollWidth > innerWidth) out.push('page too wide');
+      return out.join();
+    });
+    if (bad) fits.push(name + ': ' + bad);
+  }
+
   const status = await page.locator('#status').textContent();
   await browser.close();
 
@@ -62,6 +91,8 @@ const path = require('path');
   if (intro.equals(play)) fail.push('on-screen A did not change the screen');
   if (play.equals(moved)) fail.push('arrow keys did not change the screen');
   if (!/DustNRust\.hex/.test(status)) fail.push('status does not show the game: ' + status);
+  if (pads.join('|') !== 'KeyA|ArrowLeft|ArrowRight|') fail.push('on-screen buttons gave ' + pads.join('|'));
+  if (fits.length) fail.push('phone layout: ' + fits.join('; '));
   if (errors.length) fail.push('console errors:\n  ' + errors.join('\n  '));
   if (fail.length) { console.log('FAIL\n' + fail.join('\n')); process.exit(1); }
   console.log('player test PASSED (status: ' + status.trim() + ')');
