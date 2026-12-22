@@ -26,7 +26,7 @@ static void drive(uint8_t i, uint8_t b) {
   uint8_t need = player ? driftNeed() : DRIFT_CHARGE;
   if (k.plate) k.plate--;
   if (k.slow) k.slow--;
-  if (k.roll) k.roll--;
+  if (k.roll && !--k.roll && player) note(k.item, NOTE_GOT);
   bool spinning = k.spin > SPIN_GRACE;
   if (k.spin) k.spin--;
   if (spinning) b = 0;
@@ -55,7 +55,10 @@ static void drive(uint8_t i, uint8_t b) {
       if (player && (k.charge == need || (perk(P_DOUBLE) && k.charge == need * 2))) fbCharged();
     }
     if (player && !(k.charge & 7)) fbSkid();
-    k.ang += k.drift * (player ? 500 + run.level[CHASSIS] * 8 : 500) + k.steer * 16;
+    int16_t t = DRIFT_TURN;
+    if (player) t += run.level[CHASSIS] * 8;
+    if (!rough && k.charge < DRIFT_EASE) t = t / DRIFT_EASE * k.charge;
+    k.ang += k.drift * t + k.steer * DRIFT_STEER;
   } else {
     // Turning needs some speed, and is full from a third of the top speed.
     int16_t t = k.speed > TOP_SPEED / 3 ? 28 : k.speed / 36;
@@ -65,7 +68,7 @@ static void drive(uint8_t i, uint8_t b) {
   // The rig's motion swings round to where it points: fast on grip, slowly
   // in a drift.
   int16_t slip = k.ang - k.mov;
-  k.mov += k.drift ? slip >> 3 : slip >> 1;
+  k.mov += k.drift ? (slip >> 4) * DRIFT_GRIP : slip >> 1;
 
   uint8_t pct = k.top, pull = 24;
   if (player) {
@@ -116,8 +119,8 @@ static void bump(uint8_t i, uint8_t j) {
   if (!i) fbBump();
   // Plating makes a ram hurt.
   bool pa = a.plate, pb = b.plate;
-  if (pa && !pb) { STAT(statHits[W_PLATING]++); hitKart(j, 1, i); }
-  if (pb && !pa) { STAT(statHits[W_PLATING]++); hitKart(i, 1, j); }
+  if (pa && !pb) { STAT(statHits[W_PLATING]++); if (hitKart(j, 1, i)) noteHit(j, i, W_PLATING); }
+  if (pb && !pa) { STAT(statHits[W_PLATING]++); if (hitKart(i, 1, j)) noteHit(i, j, W_PLATING); }
 }
 
 // ---------------------------------------------------------------- progress
@@ -279,6 +282,7 @@ uint8_t raceUpdate(uint8_t buttons) {
   weaponsUpdate();
   for (uint8_t i = 0; i < KARTS; i++) if (racing(kart[i])) progress(kart[i]);
   if (race.warn) race.warn--;
+  if (race.noteTime) race.noteTime--;
   if (!(race.time & 7) && shotComing()) { race.warn = 9; fbWarn(); }
   if (!kart[0].hull) return RACE_WRECKED;
   race.place = placeOf(0);

@@ -21,6 +21,13 @@ press DOWN
 press B
 press UP
 
+# The weapon list, and back.
+press B
+frames 4
+shot guide
+press A
+frames 10
+
 # Start: the countdown, then the flag.
 press A
 expect-eeprom 594 1

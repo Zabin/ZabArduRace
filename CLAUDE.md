@@ -12,11 +12,11 @@ Tooling was copied (not shared) from ZabArduMaze and ZabArduDungeonCrawler
 (Emberdeep). Don't change those repositories.
 
 ## Hard limits (check after every game change)
-- Flash 28 672 B usable. Now 25 586 B.
-- RAM 2 560 B. Data + bss 2 178 B (screen 1 024, circuit bitmap 512,
-  waypoints 128); 282 B of stack free at the lowest (keep 200). **RAM is the tight
+- Flash 28 672 B usable. Now 26 496 B.
+- RAM 2 560 B. Data + bss 2 182 B (screen 1 024, circuit bitmap 512,
+  waypoints 128); 278 B of stack free at the lowest (keep 200). **RAM is the tight
   budget.** No heap, no recursion, all memory static.
-- 30 fps. CPU load in a race: 78% at the highest, 65% on average
+- 30 fps. CPU load in a race: 66% at the highest, 56% on average
   (`expect-load` in the emulator scripts; making a circuit between races shows
   100%, which is fine). Keep the highest under 97%.
 - No floats, no Arduino `random()`: `fxRand()` for effects, `rngNext()` for
@@ -36,11 +36,13 @@ Tooling was copied (not shared) from ZabArduMaze and ZabArduDungeonCrawler
   script pokes seed BEEF into the save, so it always gets the same circuit.
   `autoplay.txt` runs a copy built with AUTOPLAY (a bot drives and fights);
   `lategame.txt` pokes a full build at race 11 into its save, then a duel.
-- `make -C test mc`, then `test/mc --bot novice|average|expert
+- `make -C test mc`, then `test/mc --bot novice|average|expert|drifter
   [--build even|engine|chassis|arsenal|none] [--perks]`: places by race. Tuning knobs in `config.h` can be set with -D. Now: the novice
-  bot reaches race 2.4, the average 5.6 and the expert 22.1. No single tree
+  bot reaches race 2.4, the average 5.3 and the expert 22.1. No single tree
   should beat or trail an even build by more than about 25%. The user found
-  race 1 about right, so keep the average near 5.5.
+  race 1 about right (and the first couple of races good), so keep the average
+  near 5.5. The drifter bot drifts every bend with a person's reactions: use it
+  for `DRIFT_*`.
 - `make -C emulator web-test`: the browser player in headless Chromium.
 - They are independent: run them side by side.
 
@@ -60,6 +62,8 @@ Tooling was copied (not shared) from ZabArduMaze and ZabArduDungeonCrawler
   false for wrecks and finished rigs. B fires when let go (`race.bHeld`).
 - `run.*`: the `Run` struct (also the suspended save), costs, forks, `perk(P_X)`
   (a bit of `perkBits`; the player's only, rivals have none), `runPay()`.
+- `note()`/`noteHit()` (weapons.cpp): the line under the item box; the texts and
+  `drawGuide()` (B on the title or in the garage) are in `render.cpp`.
 - `garage.*`: the garage and fork screens and the perk texts (21 characters a
   line, ASCII 32-90).
 - Duels: `isDuel(n)`, `warlord(n)`, `raceLost()` in `race.*`. Rig 1 is the
@@ -69,7 +73,8 @@ Tooling was copied (not shared) from ZabArduMaze and ZabArduDungeonCrawler
   `addThing()` projects anything standing on the map; `blit()` draws a sprite
   over its own black backing.
 - `feedback.*`: LED, two-pin effects, jingles (Emberdeep's player, note
-  lengths for 30 fps). `text.*`, `font.h`: small text on Arduboy2Base.
+  lengths for 30 fps). `text.*`, `font.h`: small text on Arduboy2Base,
+  sizes 1 and 2, written column by column (pixel by pixel was too slow).
 - `sprites.h` and `logo.h` are generated: edit `tools/gen_sprites.py` and
   `tools/gen_logo.py`, then run them.
 

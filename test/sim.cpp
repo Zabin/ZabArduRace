@@ -91,6 +91,11 @@ int main() {
   screenshot("title_seed");
   press(LEFT_BUTTON); press(UP_BUTTON);
 
+  press(B_BUTTON);
+  if (state != ST_GUIDE) FAIL("B did not open the weapon list");
+  frame(0); screenshot("guide");
+  press(A_BUTTON); frame(0);
+  if (state != ST_TITLE) FAIL("A did not close the weapon list");
   press(A_BUTTON);
   if (state != ST_RACE || race.runSeed != 0xBEEF) FAIL("A did not start a race");
   if (save.runs != 1 || save.best != 1) FAIL("run not counted");
@@ -133,7 +138,11 @@ int main() {
   frame(0); screenshot("garage");
   press(A_BUTTON); press(A_BUTTON);           // two engine levels, then a fork
   frame(0); screenshot("fork");
-  press(DOWN_BUTTON); press(A_BUTTON);
+  press(DOWN_BUTTON); press(B_BUTTON);
+  if (state != ST_GUIDE) FAIL("B did not open the weapon list at a fork");
+  press(B_BUTTON);
+  if (state != ST_GARAGE) FAIL("B did not go back to the fork");
+  press(A_BUTTON);
   if (!perk(P_SLIPSTREAM) || perk(P_HOTSTART)) FAIL("the fork gave %lX", (unsigned long)perkBits);
   if (run.scrap != 60 - COST_BASE * 2 - 1) FAIL("scrap left %d", run.scrap);
   press(DOWN_BUTTON); press(DOWN_BUTTON); press(DOWN_BUTTON); press(A_BUTTON);
@@ -162,13 +171,17 @@ int main() {
     kart[1].x = kart[0].x + cos8(kart[0].ang >> 8) * 18; kart[1].y = kart[0].y + sin8(kart[0].ang >> 8) * 18;
     kart[0].spin = kart[1].spin = 0; kart[1].hull = RIVAL_HULL; kart[0].hull = PLAYER_HULL;
     kart[0].item = w; kart[0].roll = 0;
-    screenshot("armed");
+    note(w, NOTE_GOT);
+    frame(0); screenshot("armed");
     frame(B_BUTTON); frame(0);
     if (kart[0].item == w) FAIL("a tap of B did not use weapon %d", w);
     for (int i = 0; i < 4; i++) frame(driveBot(0));
     screenshot("used");
     if (state != ST_RACE) break;
   }
+
+  noteHit(0, 1, W_SPIKES); frame(0); screenshot("hurt");
+  noteHit(1, 0, W_HOUND); frame(0); screenshot("hit");
 
   // A duel: the warlord alone, with its name, its bar and its own items.
   run.race = 4;

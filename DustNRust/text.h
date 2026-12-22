@@ -25,3 +25,6 @@ class RustBoy : public Arduboy2Base {
 };
 
 extern RustBoy arduboy;
+
+// The n-th string of a flash table of strings that each end in a 0.
+const __FlashStringHelper* nthText(const char* p, uint8_t n);

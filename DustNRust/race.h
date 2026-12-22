@@ -36,6 +36,9 @@ struct Race {
   bool twin;              // Twin: the next shot is the second of two
   uint8_t slip;           // Slipstream: frames left of it
   uint8_t warn;           // frames left of the warning about a shot from behind
+  uint8_t note;           // the weapon the line under the item box is about
+  uint8_t noteKind;       // a Note
+  uint8_t noteTime;       // frames left of it
 };
 
 extern Race race;

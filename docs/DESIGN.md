@@ -68,11 +68,18 @@ over 3 laps. Beat it to the line or wreck it.
 - The rig accelerates by itself. Left and right steer; Down brakes.
 - **A held in a bend drifts:** tighter turning and a sliding tail. A drift
   charges sparks, and letting go fires a boost.
+- After the first play test ("a bit too aggressive in oversteer") the drift
+  turns 15% less at full lock and 36% less with the stick let go, holds
+  straight when steered against, eases in over 5 frames, and slides about 10
+  degrees instead of 29. Only weakening it made bots with a person's reactions
+  run wide, so the range between steering with and against it grew.
 - Off the road the rig slows down.
 - Positions, speeds and angles are integers; no floats.
 
 ## Weapons (one held at a time, from item boxes)
-B fires forward, or drops behind with Down held.
+B fires forward, or drops behind with Down held. The first play test found it
+hard to tell what each does, so a line in the race says it at every pick-up and
+names what hit whom, and B on the title or in the garage lists them all.
 
 | Weapon | Effect |
 |---|---|

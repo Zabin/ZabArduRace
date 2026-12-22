@@ -32,6 +32,22 @@
 #ifndef BOOST_SPEED
 #define BOOST_SPEED 900       // added to the top speed while boosting
 #endif
+// A drift's turn a frame, of 65536 a circle: DRIFT_TURN by itself, plus or
+// minus 16 x DRIFT_STEER for steering with or against it. It eases in over
+// DRIFT_EASE frames. The motion closes DRIFT_GRIP 16ths of the gap to the
+// nose a frame, so more grip is less slide. (Plain steering turns 448.)
+#ifndef DRIFT_TURN
+#define DRIFT_TURN 320
+#endif
+#ifndef DRIFT_STEER
+#define DRIFT_STEER 20
+#endif
+#ifndef DRIFT_EASE
+#define DRIFT_EASE 5
+#endif
+#ifndef DRIFT_GRIP
+#define DRIFT_GRIP 4
+#endif
 #ifndef DRIFT_CHARGE
 #define DRIFT_CHARGE 22       // frames of drift that earn a boost
 #endif

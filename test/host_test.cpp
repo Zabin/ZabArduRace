@@ -82,7 +82,12 @@ static void testDriving() {
   for (int i = 0; i < 30; i++) raceUpdate(BTN_RIGHT | BTN_A);
   int drift = (uint16_t)(kart[0].ang - a);
   CHECK(drift > turn * 5 / 4, "a drift turns %d, steering %d", drift, turn);
-  CHECK(slip > 2000, "no slide in a drift (%d)", slip);
+  CHECK(slip > 1500 && slip < 3000, "the slide in a drift is %d", slip);   // 8 to 16 degrees
+  a = kart[0].ang;                       // steering against it holds it nearly straight
+  for (int i = 0; i < 30; i++) raceUpdate(BTN_LEFT | BTN_A);
+  int against = (int16_t)(kart[0].ang - a);
+  CHECK(kart[0].drift == 1 && against > -turn / 6 && against < turn / 3, "a drift steered against turns %d", against);
+  for (int i = 0; i < 10; i++) raceUpdate(BTN_RIGHT | BTN_A);
   int boosts = fbBoosts;
   raceUpdate(0);
   CHECK(fbBoosts == boosts + 1 && kart[0].boost, "no boost after a long drift");
@@ -202,6 +207,16 @@ static void testWeapons() {
     hits += kart[1].hull < RIVAL_HULL;
   }
   CHECK(hits >= 50, "the hound reached only %d of 60", hits);
+
+  // The line that says what a weapon does and what hit whom.
+  line(4000); kart[0].item = W_HOUND; kart[0].roll = 2; race.noteTime = 0;
+  raceUpdate(0); CHECK(!race.noteTime, "a note before the reel stopped");
+  raceUpdate(0); CHECK(race.noteTime && race.note == W_HOUND && race.noteKind == NOTE_GOT, "no note for a new item");
+  line(4000); fire(W_HARPOON, 0);
+  for (int i = 0; i < 20; i++) raceUpdate(0);
+  CHECK(race.note == W_HARPOON && race.noteKind == NOTE_HIT && race.noteTime, "no note for a hit");
+  noteHit(0, 1, W_DRUM); CHECK(race.note == W_DRUM && race.noteKind == NOTE_HURT, "no note for being hit");
+  noteHit(2, 1, W_HOUND); CHECK(race.note == W_DRUM, "a note about two rivals");
 
   // Plating stops one hit and rams hurt.
   line(4000); kart[1].plate = 100; fire(W_HARPOON, 0);

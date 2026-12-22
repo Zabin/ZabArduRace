@@ -36,6 +36,39 @@ const path = require('path');
   }
   const title = await snap('web_title');
 
+  // The emulated display fades, so two shots are never equal byte for byte:
+  // compare which pixels are lit. Returns how many differ, per thousand.
+  const differ = (a, b) => page.evaluate(async shots => {
+    const [p, q] = await Promise.all(shots.map(async b64 => {
+      const im = new Image();
+      im.src = 'data:image/png;base64,' + b64;
+      await im.decode();
+      const c = document.createElement('canvas');
+      c.width = im.width; c.height = im.height;
+      const g = c.getContext('2d');
+      g.drawImage(im, 0, 0);
+      return g.getImageData(0, 0, c.width, c.height).data;
+    }));
+    let n = 0;
+    for (let i = 0; i < p.length; i += 4) n += (p[i] > 127) !== (q[i] > 127);
+    return n * 4000 / p.length;
+  }, [a, b].map(x => x.toString('base64')));
+
+  // The title and the weapon list stay until a button is pressed, so changes
+  // there show that the on-screen buttons (B) and the keyboard (A) reach the game.
+  await page.waitForTimeout(500);
+  const title2 = await canvas.screenshot();
+  const b = await page.locator('.btn[data-k=KeyS]').boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  const guide = await snap('web_guide');
+  await page.keyboard.press('a', { delay: 150 });
+  await page.waitForTimeout(500);
+  const back = await canvas.screenshot();
+
   await page.keyboard.press('a', { delay: 150 }); // START (held long enough for a frame)
   await page.waitForTimeout(500);               // the countdown
   const intro = await snap('web_intro');
@@ -58,13 +91,14 @@ const path = require('path');
   await page.mouse.up();
   pads.push(await on());
   await page.waitForTimeout(800);
-  const play = await snap('web_play');
+  await snap('web_play');
 
   for (const k of ['ArrowRight', 'ArrowDown', 'ArrowLeft']) {
     await page.keyboard.press(k, { delay: 150 });
     await page.waitForTimeout(250);
   }
-  const moved = await snap('web_moved');
+  await snap('web_moved');
+  const change = { noise: await differ(title, title2), guide: await differ(title2, guide), back: await differ(guide, back), start: await differ(back, intro) };
 
   // Phone layouts: everything in view and nothing wider than the screen.
   const fits = [];
@@ -108,15 +142,16 @@ const path = require('path');
   await browser.close();
 
   const fail = [];
-  if (title.equals(intro)) fail.push('keyboard A did not change the screen');
-  if (intro.equals(play)) fail.push('on-screen A did not change the screen');
-  if (play.equals(moved)) fail.push('arrow keys did not change the screen');
+  if (change.noise > 50) fail.push('the title changed with no button pressed');
+  if (change.guide < 100) fail.push('on-screen B did not open the weapon list');
+  if (change.back < 100) fail.push('keyboard A did not close the weapon list');
+  if (change.start < 100) fail.push('keyboard A did not start a race');
   if (!/DustNRust\.hex/.test(status)) fail.push('status does not show the game: ' + status);
   if (pads.join('|') !== 'KeyA|ArrowLeft|ArrowRight|') fail.push('on-screen buttons gave ' + pads.join('|'));
   const want = 'ArrowLeft/|ArrowRight/|ArrowRight,KeyA/|KeyA/|/|/|/';
   if (taps.join('|') !== want) fail.push('touches gave ' + taps.join('|') + '\n  instead of ' + want);
   if (fits.length) fail.push('phone layout: ' + fits.join('; '));
   if (errors.length) fail.push('console errors:\n  ' + errors.join('\n  '));
-  if (fail.length) { console.log('FAIL\n' + fail.join('\n')); process.exit(1); }
-  console.log('player test PASSED (status: ' + status.trim() + ')');
+  if (fail.length) { console.log('FAIL\n' + fail.join('\n') + '\nscreen changes ' + JSON.stringify(change)); process.exit(1); }
+  console.log('player test PASSED (status: ' + status.trim() + '; screen changes ' + JSON.stringify(change) + ')');
 })().catch(e => { console.log('FAIL', e); process.exit(1); });

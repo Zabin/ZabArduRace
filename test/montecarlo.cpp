@@ -21,7 +21,8 @@
 #include <random>
 
 struct Bot { const char* name; int delay, driftPct, fumblePermille; };
-static const Bot BOTS[] = { { "novice", 5, 0, 14 }, { "average", 3, 50, 6 }, { "expert", 1, 100, 0 } };
+static const Bot BOTS[] = { { "novice", 5, 0, 14 }, { "average", 3, 50, 6 }, { "expert", 1, 100, 0 },
+  { "drifter", 6, 100, 0 } };               // drifts every bend with a person's reactions, 0.2 s
 
 int main(int argc, char** argv) {
   int runs = 300, maxRaces = 30;
@@ -43,7 +44,7 @@ int main(int argc, char** argv) {
       for (auto& b : BOTS) if (!strcmp(b.name, argv[i + 1])) bot = &b;
       if (!bot) { fprintf(stderr, "no bot %s\n", argv[i + 1]); return 2; }
       i++;
-    } else { fprintf(stderr, "usage: mc [--runs N] [--bot novice|average|expert] [--max RACES] [--csv]\n"); return 2; }
+    } else { fprintf(stderr, "usage: mc [--runs N] [--bot novice|average|expert|drifter] [--max RACES] [--csv]\n"); return 2; }
   }
   std::mt19937 rnd(1);
   static int places[256][KARTS], wrecked[256];

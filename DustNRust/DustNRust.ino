@@ -4,6 +4,7 @@
 //   Down         brake
 //   A            hold in a bend to drift; let go for a boost
 //   B (tap)      fire the item held; with down, drop it or fire it backwards
+//   B (title, garage) what each weapon does
 //   B (hold)     pause and map. A there quits; the title can go on with the run.
 #include "text.h"
 #include "weapons.h"
@@ -14,11 +15,12 @@
 
 RustBoy arduboy;
 
-enum State : uint8_t { ST_TITLE, ST_RACE, ST_PAUSE, ST_RESULT, ST_GARAGE };
+enum State : uint8_t { ST_TITLE, ST_RACE, ST_PAUSE, ST_RESULT, ST_GARAGE, ST_GUIDE };
 
 static uint8_t state = ST_TITLE;
 enum Row : uint8_t { M_CONTINUE, M_START, M_SEED, M_SOUND };
 static uint8_t menu = M_START;
+static uint8_t guideFrom;   // the state the weapon list goes back to
 static uint16_t seed;
 static uint8_t bHeld;       // frames B has been held
 static uint8_t timer;       // frames on the result screen
@@ -65,6 +67,11 @@ static void toTitle() {
   titleWait = true;
 }
 
+static void openGuide() {
+  guideFrom = state;
+  state = ST_GUIDE;
+}
+
 static void titleInput() {
   if (arduboy.justPressed(UP_BUTTON) && menu > (run.magic ? M_CONTINUE : M_START)) menu--;
   if (arduboy.justPressed(DOWN_BUTTON) && menu < M_SOUND) menu++;
@@ -77,13 +84,16 @@ static void titleInput() {
     if (menu == M_SEED) seed = randomSeed16();
     if (menu == M_SOUND) fbToggleSound();
   }
-  if (arduboy.justPressed(B_BUTTON) && menu == M_SEED && save.lastSeed) seed = save.lastSeed;
+  if (arduboy.justPressed(B_BUTTON)) {
+    if (menu != M_SEED) openGuide();
+    else if (save.lastSeed) seed = save.lastSeed;
+  }
 }
 
 static void updateTitle() {
   if (titleWait && !arduboy.buttonsState()) titleWait = false;
   if (!titleWait) titleInput();
-  if (state != ST_TITLE) return;   // a run started
+  if (state != ST_TITLE) return;   // a run started, or the weapon list
 
   drawLogo();
   arduboy.setCursor(0, 25 + menu * 8);
@@ -100,6 +110,7 @@ static void updateTitle() {
   if (menu == M_SEED) {
     arduboy.printAt(0, 57, F("<> +-1  A NEW  B LAST"));
   } else {
+    arduboy.printAt(68, 49, F("B WEAPONS"));
     arduboy.printAt(0, 57, F("RUNS "));
     arduboy.print(save.runs);
     arduboy.print(F("  BEST RACE "));
@@ -203,7 +214,14 @@ void loop() {
     case ST_RACE:   updateRace(); break;
     case ST_PAUSE:  updatePause(); break;
     case ST_RESULT: updateResult(); break;
-    case ST_GARAGE: if (garageUpdate()) enterRace(); break;
+    case ST_GARAGE:
+      if (garageUpdate()) enterRace();
+      else if (arduboy.justPressed(B_BUTTON)) openGuide();
+      break;
+    case ST_GUIDE:
+      drawGuide();
+      if (arduboy.justPressed(A_BUTTON) || arduboy.justPressed(B_BUTTON)) state = guideFrom;
+      break;
   }
   arduboy.display();
 }

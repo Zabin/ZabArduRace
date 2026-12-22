@@ -33,26 +33,20 @@ static uint8_t cursor;
 static uint8_t forkTree = TREES;      // the tree whose perk is being picked
 static uint8_t side;
 
-// The n-th string of a table of strings that end in a 0.
-static const __FlashStringHelper* text(const char* p, uint8_t n) {
-  while (n) if (!pgm_read_byte(p++)) n--;
-  return (const __FlashStringHelper*)p;
-}
-
 void garageEnter() { cursor = 0; forkTree = TREES; }
 
 static void fork() {
   arduboy.setCursor(0, 0);
-  arduboy.print(text(TREE_TEXT, forkTree));
+  arduboy.print(nthText(TREE_TEXT, forkTree));
   arduboy.print(F(": PICK ONE"));
   uint8_t first = (forkTree * 6 + runFork(forkTree) * 2) * 2;
   for (uint8_t i = 0; i < 2; i++) {
     uint8_t y = 14 + i * 22;
     if (i == side) arduboy.printAt(0, y, F(">"));
-    arduboy.printAt(8, y, text(PERK_TEXT, first + i * 2));
-    arduboy.printAt(0, y + 9, text(PERK_TEXT, first + i * 2 + 1));
+    arduboy.printAt(8, y, nthText(PERK_TEXT, first + i * 2));
+    arduboy.printAt(0, y + 9, nthText(PERK_TEXT, first + i * 2 + 1));
   }
-  arduboy.printAt(0, 57, F("A PICK"));
+  arduboy.printAt(0, 57, F("A PICK    B WEAPONS"));
   if (arduboy.justPressed(UP_BUTTON) || arduboy.justPressed(DOWN_BUTTON)) side ^= 1;
   if (arduboy.justPressed(A_BUTTON)) {
     runPick(forkTree, side);
@@ -75,7 +69,7 @@ bool garageUpdate() {
   arduboy.print(run.scrap);
   for (uint8_t t = 0; t < TREES; t++) {
     uint8_t y = 10 + t * 9;
-    arduboy.printAt(6, y, text(TREE_TEXT, t));
+    arduboy.printAt(6, y, nthText(TREE_TEXT, t));
     for (uint8_t l = 1; l <= TREE_MAX; l++) {     // taller where a perk is
       uint8_t up = l % 3 == 2 ? 2 : 0, x = 46 + l * 6;
       arduboy.fillRect(x, y + 2 - up, 5, 5 + up, 1);
@@ -103,16 +97,16 @@ bool garageUpdate() {
     uint8_t show = (arduboy.frameCount >> 5) % (f + 1);
     if (show) {
       uint8_t fork = cursor * FORKS + show - 1;
-      arduboy.print(text(PERK_TEXT, (fork * 2 + (run.picks >> fork & 1)) * 2));
+      arduboy.print(nthText(PERK_TEXT, (fork * 2 + (run.picks >> fork & 1)) * 2));
     } else {
-      arduboy.print(text(TRUNK_TEXT, cursor));
+      arduboy.print(nthText(TRUNK_TEXT, cursor));
       if (f < FORKS) {
         arduboy.print(F(", PERK AT "));
         arduboy.print((uint8_t)FORK_LEVEL(f));
       }
     }
   } else {
-    arduboy.print(cursor == ROW_HULL ? F("A MENDS 2 POINTS") : F("A DRIVES ON"));
+    arduboy.print(cursor == ROW_HULL ? F("A MENDS 2 POINTS") : F("A DRIVES ON B WEAPONS"));
   }
 
   if (arduboy.justPressed(UP_BUTTON)) cursor = cursor ? cursor - 1 : ROWS - 1;

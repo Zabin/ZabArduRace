@@ -30,7 +30,13 @@ void weaponsReset();
 void weaponsUpdate();                    // boxes, shots, storms
 void useItem(uint8_t i, bool back);      // fires or drops what rig i holds
 uint8_t botFire(uint8_t i);              // the buttons a rival would press: 0, B or B + down
-void hitKart(uint8_t i, uint8_t damage, uint8_t by);
+bool hitKart(uint8_t i, uint8_t damage, uint8_t by);   // false: it did no harm
+
+// The line under the item box: what a weapon just picked up does, and which
+// one hit the player or was the player's hit.
+enum Note : uint8_t { NOTE_GOT, NOTE_HURT, NOTE_HIT };
+void note(uint8_t w, uint8_t kind);
+void noteHit(uint8_t i, uint8_t by, uint8_t w);
 void boostKart(uint8_t i, uint8_t frames);   // in race.cpp
 void dropSpikes(uint8_t i);
 bool rigAhead(uint8_t i, int16_t r);     // a rig close in front of rig i

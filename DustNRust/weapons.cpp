@@ -32,14 +32,25 @@ static bool favourite(uint8_t w) {
 
 // ---------------------------------------------------------------- damage
 
-void hitKart(uint8_t i, uint8_t damage, uint8_t by) {
+void note(uint8_t w, uint8_t kind) {
+  race.note = w;
+  race.noteKind = kind;
+  race.noteTime = 50;
+}
+
+void noteHit(uint8_t i, uint8_t by, uint8_t w) {
+  if (!i) note(w, NOTE_HURT);
+  else if (!by) note(w, NOTE_HIT);
+}
+
+bool hitKart(uint8_t i, uint8_t damage, uint8_t by) {
   Kart& k = kart[i];
-  if (!racing(k) || k.spin) return;          // spinning, or just recovered
+  if (!racing(k) || k.spin) return false;    // spinning, or just recovered
   if (k.plate) {
     k.plate = 0;
     k.spin = SPIN_GRACE;
     if (!i) fbClang();
-    return;
+    return false;
   }
   if (i && !by) {                         // the player's hit on a rival
     if (run.level[ARSENAL]) damage += ((rngNext() & 15) + run.level[ARSENAL] * ARSENAL_ODDS) >> 4;
@@ -60,6 +71,7 @@ void hitKart(uint8_t i, uint8_t damage, uint8_t by) {
     k.item = k.roll = 0;
     addBlast(k.x, k.y);
   }
+  return true;
 }
 
 static void addBlast(uint16_t x, uint16_t y) {
@@ -92,7 +104,7 @@ void useItem(uint8_t i, bool back) {
     race.twin = true;                     // it stays for a second shot
   } else {
     k.item = W_NONE;
-    if (!i) { k.item = race.spare; race.spare = W_NONE; race.twin = false; }
+    if (!i) { k.item = race.spare; race.spare = W_NONE; race.twin = false; if (k.item) note(k.item, NOTE_GOT); }
   }
   k.held = 0;
   STAT(statFired[w]++);
@@ -102,7 +114,7 @@ void useItem(uint8_t i, bool back) {
     uint8_t me = placeOf(i);
     for (uint8_t j = 0; j < KARTS; j++)
       if (j != i && racing(kart[j]) && placeOf(j) < me) {
-        if (kart[j].plate) kart[j].plate = 0; else { kart[j].slow = STORM_TIME; STAT(statHits[W_STORM]++); }
+        if (kart[j].plate) kart[j].plate = 0; else { kart[j].slow = STORM_TIME; noteHit(j, i, W_STORM); STAT(statHits[W_STORM]++); }
       }
     fbStorm();
     return;
@@ -204,7 +216,7 @@ static void explode(Shot& s) {
   for (uint8_t j = 0; j < KARTS; j++)
     if (racing(kart[j]) && near(x, y, kart[j].x, kart[j].y, r)) {
       STAT(j != owner && !kart[j].spin ? statHits[W_DRUM]++ : 0);
-      hitKart(j, hurt, owner);
+      if (hitKart(j, hurt, owner)) noteHit(j, owner, W_DRUM);
     }
 }
 
@@ -250,7 +262,7 @@ static void moveShot(Shot& s) {
     if (!j && s.type == W_SPIKES && perk(P_SKID)) continue;
     if (s.type == W_DRUM) { explode(s); return; }
     STAT(j != s.owner && !kart[j].spin ? statHits[s.type]++ : 0);
-    hitKart(j, power(s.type, s.owner), s.owner);
+    if (hitKart(j, power(s.type, s.owner), s.owner)) noteHit(j, s.owner, s.type);
     s.type = W_NONE;
     return;
   }

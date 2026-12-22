@@ -301,6 +301,30 @@ const __FlashStringHelper* warName(uint8_t number) {
   }
 }
 
+// Name and effect of each weapon, from W_HARPOON on: 19 characters with ": ".
+static const char WEAPON_TEXT[] PROGMEM =
+  "HARPOON\0FAST SHOT\0"
+  "HOUND\0HUNTS AHEAD\0"
+  "SPIKES\0LEFT BEHIND\0"
+  "DRUM\0THROWN BOMB\0"
+  "NITRO\0SPEED BURST\0"
+  "PLATING\0BLOCKS HIT\0"
+  "STORM\0SLOWS AHEAD";
+
+static void weaponLine(int16_t x, uint8_t y, uint8_t w) {
+  arduboy.printAt(x, y, nthText(WEAPON_TEXT, w * 2 - 2));
+  arduboy.print(F(": "));
+  arduboy.print(nthText(WEAPON_TEXT, w * 2 - 1));
+}
+
+void drawGuide() {
+  for (uint8_t w = 1; w < W_COUNT; w++) {
+    uint8_t y = w * 9 - 9;
+    icon(5, y + 8, w - 1, false);
+    weaponLine(14, y, w);
+  }
+}
+
 static void drawHud() {
   arduboy.setCursor(0, 0);
   printPlace(race.place);
@@ -343,6 +367,13 @@ static void drawHud() {
     arduboy.setTextSize(2);
     arduboy.printAt(47, 4, F("GO!"));
     arduboy.setTextSize(1);
+  } else if (race.noteTime) {
+    if (race.noteKind == NOTE_GOT) {
+      weaponLine(8, 15, race.note);
+    } else {
+      arduboy.printAt(22, 15, nthText(WEAPON_TEXT, race.note * 2 - 2));
+      arduboy.print(race.noteKind == NOTE_HURT ? F(" HIT YOU") : F(" HIT!"));
+    }
   } else if (offRoad(kart[0]) && (arduboy.frameCount & 8)) {
     // Lost in the sand: the way a rival would steer from here.
     uint8_t b = driveBot(0);

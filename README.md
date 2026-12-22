@@ -21,9 +21,10 @@ play tests: see `docs/DESIGN.md`.
 |---|---|
 | Left, right | Steer. The rig accelerates by itself |
 | Down | Brake |
-| A | Hold in a bend to drift. The LED flashes blue once it has earned a boost; let go to fire it |
+| A | Hold in a bend to drift: steer into the bend to turn harder, against it to run straight. The LED flashes blue once it has earned a boost; let go to fire it |
 | B (tap) | Use the item you hold |
 | B with Down | Drop it behind you, or fire a harpoon backwards |
+| B (title, garage) | What each weapon does |
 | B (hold) | Pause and see the circuit. Press A as well to quit the run |
 
 Sand halves your speed. Lost in it? The arrows at the top point back to
@@ -45,6 +46,9 @@ further back you are, the better the odds of a strong one.
 | Dust storm | Slows every rig ahead of you | |
 
 A hit spins you out, and nothing can hit you again until you stop blinking.
+When you pick up an item, a line under it says what it does. The same line
+names the weapon when you are hit or hit a rival.
+
 The bar at the top left is your hull: 10 points to start with, against 6 for a
 rival (more as the run goes on).
 `!` marks beside your rig and a pip mean a shot is coming from behind.
