@@ -8,7 +8,7 @@ Arduboy and needs only the Arduboy2 library.
 
 ![Title, start, racing, a drift, the pause map](docs/img/slice.png)
 
-![Item boxes, plating, a drum blast, the hound, rivals close up](docs/img/weapons.png)
+![An item held, item boxes, plating, a hound and a fuel drum in flight, a rival ahead](docs/img/weapons.png)
 
 **Status: phase 3 of 6, weapons and hull.** Circuits, drifting, three armed
 rivals, seven weapons, hull damage and the chain of races work. Scrap, the
