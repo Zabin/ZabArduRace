@@ -1,6 +1,7 @@
 // A race: driving, rivals, laps and places.
 #pragma once
 #include "track.h"
+#include "run.h"
 
 struct Kart {
   uint16_t x, y;          // 1024 a cell
@@ -30,6 +31,10 @@ struct Race {
   uint16_t lapStart, bestLap;
   uint8_t bHeld;          // B fires when let go before it counts as a pause
   bool bDown;             // down was pressed with it: drop it or fire back
+  uint8_t scrap;          // found and won in this race, on top of the place's pay
+  uint8_t spare;          // Hoarder: the second item
+  bool twin;              // Twin: the next shot is the second of two
+  uint8_t slip;           // Slipstream: frames left of it
   uint8_t warn;           // frames left of the warning about a shot from behind
 };
 
@@ -45,3 +50,4 @@ uint8_t driveBot(uint8_t i);             // the buttons a rival would press
 inline bool racing(const Kart& k) { return k.hull && k.lap <= LAPS; }
 bool offRoad(const Kart& k);
 uint8_t placeOf(uint8_t i);
+uint8_t driftNeed();                     // frames of drift that earn the player a boost

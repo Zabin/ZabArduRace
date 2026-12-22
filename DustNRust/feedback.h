@@ -18,6 +18,9 @@ void fbPlate();            // plating goes on
 void fbStorm();
 void fbBlast();            // an explosion near the player: a flash
 void fbWarn();             // something is coming from behind
+void fbScrap();            // a bit of scrap from a box
+void fbBuy();              // paid for something in the garage
+void fbDeny();             // can't pay
 enum Jingle : uint8_t { JG_TITLE, JG_WIN, JG_LOSE };
 void fbJingle(uint8_t j);
 

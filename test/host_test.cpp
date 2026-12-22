@@ -254,6 +254,76 @@ static void testWeapons() {
   }
 }
 
+// Gives the player exactly one perk: the tree at the fork's level, no more.
+static void only(uint8_t p) {
+  runNew(1);
+  if (p >= PERKS) return;
+  uint8_t t = p / 6, f = p % 6 / 2;
+  run.level[t] = FORK_LEVEL(f);
+  if (p & 1) run.picks |= 1 << (t * FORKS + f);
+  runRefresh();
+  run.hull = runMaxHull();
+}
+// The same level with the other side of the fork, to compare with.
+static void other(uint8_t p) { only(p ^ 1); }
+
+static int coast(int frames, uint8_t b) { for (int i = 0; i < frames; i++) raceUpdate(b); return kart[0].speed; }
+
+static void testRun() {
+  // Costs, levels, hull, repairs, forks.
+  runNew(0xBEEF);
+  CHECK(run.race == 1 && run.hull == PLAYER_HULL && !run.scrap && !perkBits, "a new run");
+  CHECK(!runBuy(ENGINE) && !runRepair(), "bought with no scrap");
+  int spent = 0, forks = 0;
+  run.scrap = 255;
+  for (int t = 0; t < TREES; t++)
+    while (runCost(t)) {
+      int c = runCost(t);
+      run.scrap = c;
+      CHECK(runBuy(t) && !run.scrap, "tree %d level %d", t, run.level[t]);
+      spent += c;
+      if (runFork(t) < FORKS) { runPick(t, forks & 1); forks++; }
+    }
+  CHECK(forks == 9 && __builtin_popcount(perkBits) == 9, "%d forks, perks %X", forks, perkBits);
+  for (int i = 0; i < PERKS; i += 2) CHECK(((perkBits >> i) & 3) == 1 || ((perkBits >> i) & 3) == 2, "fork %d has not one perk", i / 2);
+  CHECK(run.hull == runMaxHull() && run.hull == PLAYER_HULL + 4, "hull %d", run.hull);
+  run.hull = 3; run.scrap = 2;
+  CHECK(runRepair() && run.hull == 3 + REPAIR_POINTS && run.scrap == 1, "repair");
+  run.scrap = 250; runPay(1, 20, 5);
+  CHECK(run.scrap == 255 && run.hull == 5 && run.race == 2, "pay: %d", run.scrap);
+  for (int p = 0; p < PERKS; p++) { only(p); CHECK(perkBits >> p & 1 && !(perkBits >> (p ^ 1) & 1), "perk %d alone: %X", p, perkBits); }
+
+  int with[PERKS] = {0}, without[PERKS] = {0};
+#define COMPARE(p, ...) for (int k = 0; k < 2; k++) { if (k) other(p); else only(p); int got = 0; __VA_ARGS__; (k ? without : with)[p] = got; } \
+  CHECK(with[p] != without[p], "perk %d does nothing: %d", p, with[p]);
+  COMPARE(P_HOTSTART, { raceStart(1, 1); for (int i = 0; i < COUNTDOWN + 25; i++) raceUpdate(0); got = kart[0].speed; })
+  COMPARE(P_SLIPSTREAM, { line(1500); int m = 0; for (int i = 0; i < 90; i++) { kart[1].x = kart[0].x + 1500; kart[1].y = kart[0].y; m = coast(1, 0); } got = m; })
+  COMPARE(P_LONGBURN, { emptyRoad(); boostKart(0, 40); got = kart[0].boost; })
+  COMPARE(P_RAM, { line(380); boostKart(0, 40); coast(1, 0); got = kart[1].hull; })
+  COMPARE(P_REDLINE, { emptyRoad(); kart[0].hull = 3; got = coast(200, 0); })
+  COMPARE(P_TRAIL, { emptyRoad(); boostKart(0, 40); coast(30, 0); for (auto& s : shot) got += s.type == W_SPIKES; })
+  COMPARE(P_DUNE, { emptyRoad(); memset(roadMap, 0, sizeof(roadMap)); got = coast(200, 0); })
+  COMPARE(P_SPARKS, { got = driftNeed(); })
+  COMPARE(P_CAGE, { emptyRoad(); hitKart(0, 1, 1); got = kart[0].spin; })
+  COMPARE(P_RIMS, { line(0); kart[1].y += 300; coast(1, 0); got = kart[1].hull; })
+  COMPARE(P_DOUBLE, { emptyRoad(); coast(60, 0); coast(DRIFT_CHARGE * 2 + 6, BTN_RIGHT | BTN_A); coast(1, 0); got = kart[0].boost; })
+  COMPARE(P_SKID, { emptyRoad(); shot[0].type = W_SPIKES; shot[0].owner = 1; shot[0].life = 99; shot[0].x = kart[0].x; shot[0].y = kart[0].y; coast(1, 0); got = kart[0].hull; })
+  COMPARE(P_HUNTER, {
+    for (int s = 1; s <= 60; s++) { raceStart(s, 1); for (int i = 0; i < 900; i++) { raceUpdate(driveBot(0)); if (kart[0].item) { got += kart[0].item == W_HARPOON || kart[0].item == W_HOUND; kart[0].item = 0; } } } })
+  COMPARE(P_TRAPPER, {
+    for (int s = 1; s <= 60; s++) { raceStart(s, 1); for (int i = 0; i < 900; i++) { raceUpdate(driveBot(0)); if (kart[0].item) { got += kart[0].item == W_SPIKES || kart[0].item == W_DRUM; kart[0].item = 0; } } } })
+  CHECK(with[P_HUNTER] > without[P_HUNTER] && with[P_TRAPPER] > without[P_TRAPPER], "favourites come up less often");
+  // Hunter is on in both of these (the pick at the first fork is side 0).
+  COMPARE(P_TWIN, { line(4000); fire(W_HARPOON, 0); got = kart[0].item; })
+  COMPARE(P_HEAVY, { run.level[ARSENAL] = 5; line(4000); srand(1); kart[1].hull = 9; hitKart(1, 0, 1); kart[1].spin = 0; kart[1].hull = 9;
+    fire(W_HARPOON, 0); if (kart[0].item) kart[0].item = 0; run.level[ARSENAL] = 0; coast(20, 0); got = kart[1].hull; })
+  COMPARE(P_HOARDER, { emptyRoad(); memset(boxTimer, 0, sizeof(boxTimer)); kart[0].item = W_NITRO; kart[0].wp = 10; boxAt(1, kart[0].x, kart[0].y);
+    weaponsUpdate(); got = race.spare ? 1 : 0; if (!got) CHECK(race.scrap == 1, "a box with full hands gave %d scrap", race.scrap); })
+  COMPARE(P_SCAVENGER, { line(4000); hitKart(1, 1, 0); got = race.scrap; })
+  runNew(1);
+  printf("run, garage and all %d perks passed; %d scrap buys everything\n", PERKS, spent);
+}
+
 // Deep in a run the rivals are faster than the player, and a boost on top
 // must still fit the 8-bit step.
 static void testDeepRace() {
@@ -274,5 +344,6 @@ int main() {
   testReplay();
   testDeepRace();
   testWeapons();
+  testRun();
   printf("All tests passed\n");
 }

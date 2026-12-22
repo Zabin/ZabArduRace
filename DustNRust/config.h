@@ -41,12 +41,45 @@
 #ifndef RIVAL_SPEED
 #define RIVAL_SPEED 82        // rivals' top speed, percent of TOP_SPEED; +1 a race
 #endif
+#ifndef HARD_RACE
+#define HARD_RACE 10          // from here on they gain 2 a race
+#endif
 #define SPEED_CAP 4000        // so a frame's step fits 8 bits (speed / 16 <= 255)
 #ifndef PLAYER_HULL
 #define PLAYER_HULL 10
 #endif
 #ifndef RIVAL_HULL
 #define RIVAL_HULL 6
+#endif
+// The garage: scrap for places, wrecks and trees.
+#ifndef PAY_1ST
+#define PAY_1ST 10
+#define PAY_2ND 8
+#define PAY_3RD 6
+#endif
+#ifndef PAY_WRECK
+#define PAY_WRECK 5
+#endif
+#ifndef COST_BASE
+#define COST_BASE 5           // a tree's first level; one more for each after it
+#endif
+#ifndef REPAIR_POINTS
+#define REPAIR_POINTS 2       // points of hull mended for 1 scrap
+#endif
+#ifndef SLIP_SPEED
+#define SLIP_SPEED 12         // percent, close behind a rig
+#endif
+#ifndef ENGINE_SPEED
+#define ENGINE_SPEED 4        // quarters of a percent of top speed a level
+#endif
+#ifndef ARSENAL_SPIN
+#define ARSENAL_SPIN 7        // frames longer a level that the player's hits spin a rig
+#endif
+#ifndef ARSENAL_ODDS
+#define ARSENAL_ODDS 5        // 16ths of a point of damage a level adds to a hit
+#endif
+#ifndef RIVAL_HULL_EVERY
+#define RIVAL_HULL_EVERY 4    // races for each extra point of rivals' hull
 #endif
 #define SPIN_GRACE 30         // frames after a spin-out when nothing can hit
 #define SPIN_TIME (SPIN_GRACE + 24)

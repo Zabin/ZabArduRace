@@ -126,7 +126,31 @@ int main() {
   for (int i = 0; i < 20; i++) frame(0);
   screenshot("result");
   if (runOver()) FAIL("the bot lost");
+  if (run.race != 2 || run.scrap < 6 || run.hull != kart[0].hull) FAIL("payout: race %d, scrap %d, hull %d", run.race, run.scrap, run.hull);
   press(A_BUTTON);
+  if (state != ST_GARAGE) FAIL("no garage");
+  run.scrap = 60; run.hull = 7;
+  frame(0); screenshot("garage");
+  press(A_BUTTON); press(A_BUTTON);           // two engine levels, then a fork
+  frame(0); screenshot("fork");
+  press(DOWN_BUTTON); press(A_BUTTON);
+  if (!perk(P_SLIPSTREAM) || perk(P_HOTSTART)) FAIL("the fork gave %lX", (unsigned long)perkBits);
+  if (run.scrap != 60 - COST_BASE * 2 - 1) FAIL("scrap left %d", run.scrap);
+  press(DOWN_BUTTON); press(DOWN_BUTTON); press(DOWN_BUTTON); press(A_BUTTON);
+  if (run.hull != 7 + REPAIR_POINTS) FAIL("repair gave %d", run.hull);
+  for (uint8_t t = 0; t < TREES; t++) run.level[t] = 5 + t;
+  runRefresh();
+  frame(0); screenshot("garage");
+  // Switched off here, the run is still there.
+  Run was = run;
+  memset(&run, 0, sizeof(run));
+  setup();
+  frame(0);
+  if (run.magic != RUN_LIVE || run.hull != was.hull || run.picks != was.picks) FAIL("the run was not saved");
+  screenshot("continue");
+  press(A_BUTTON);
+  if (state != ST_GARAGE) FAIL("CONTINUE did not reach the garage");
+  press(UP_BUTTON); press(A_BUTTON);
   if (state != ST_RACE || race.number != 2 || save.best != 2) FAIL("no second race");
 
   // Every weapon, staged for the screenshots.
@@ -155,12 +179,14 @@ int main() {
   screenshot("run_over");
   press(A_BUTTON);
   if (state != ST_TITLE) FAIL("A did not go back to the title");
+  if (run.magic) FAIL("a lost run can be continued");
 
   // Quit from the pause: the A still held must not start a run.
   frame(0); press(A_BUTTON);
   for (int i = 0; i < HOLD_PAUSE + 5; i++) frame(B_BUTTON);
   for (int i = 0; i < 5; i++) frame(A_BUTTON | B_BUTTON);
   if (state != ST_TITLE) FAIL("quit did not reach the title");
+  if (run.magic != RUN_LIVE || run.race != 1) FAIL("a run that was quit is lost");
 
   // Button mashing over several runs, for the sanitizers.
   uint8_t b = 0;

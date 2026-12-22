@@ -26,6 +26,12 @@ expect-load 97
 frames 1800
 shot auto1d
 press A
+frames 10
+shot auto_garage
+press A
+frames 10
+press UP
+press A
 frames 260
 mark
 frames 1300

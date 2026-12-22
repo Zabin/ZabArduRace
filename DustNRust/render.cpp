@@ -291,13 +291,15 @@ static void drawHud() {
   printPlace(race.place);
   const Kart& me = kart[0];
   // Hull: a bar, 2 px a point.
-  arduboy.fillRect(0, 9, PLAYER_HULL * 2 + 2, 5, 1);
-  arduboy.fillRect(1 + me.hull * 2, 10, (PLAYER_HULL - me.hull) * 2, 3, 0);
+  uint8_t full = runMaxHull();
+  arduboy.fillRect(0, 9, full * 2 + 2, 5, 1);
+  arduboy.fillRect(1 + me.hull * 2, 10, (full - me.hull) * 2, 3, 0);
   if (me.item) {
     arduboy.fillRect(57, 0, 14, 12, 1);
     arduboy.fillRect(58, 1, 12, 10, 0);
     uint8_t w = me.roll ? (arduboy.frameCount >> 1) % (W_COUNT - 1) : me.item - 1;
     icon(64, 10, w, false);
+    if (race.spare) icon(78, 10, race.spare - 1, false);
   }
   if (race.warn && (race.warn & 2)) {       // something is coming from behind
     arduboy.printAt(40, 54, F("!"));
@@ -359,10 +361,11 @@ void drawRace() {
   int8_t lean = me.drift ? me.drift : me.steer > 8 ? 1 : me.steer < -8 ? -1 : 0;
   int8_t slide = me.drift * 3;
   uint8_t y = 64 - (offRoad(me) && (arduboy.frameCount & 2) && me.speed > 400);
+  uint8_t need = driftNeed();
   if (me.drift && me.charge > 4 && (arduboy.frameCount & 1)) {
-    int8_t s = me.charge >= DRIFT_CHARGE ? 15 : 12;
+    int8_t s = me.charge >= need ? 15 : 12;
     blit(64 - s, 64, SPR_SPARK, false);
-    if (me.charge >= DRIFT_CHARGE) blit(64 + s, 64, SPR_SPARK, true);
+    if (me.charge >= need) blit(64 + s, 64, SPR_SPARK, true);
   }
   if (!me.spin || me.spin > SPIN_GRACE || (me.spin & 2)) drawRig(64 + slide, y, me, lean);
   if (me.boost && (arduboy.frameCount & 1)) {   // flames from the stacks

@@ -3,6 +3,8 @@
 //
 //   make -C test mc
 //   test/mc --runs 500 --bot average        a table of places by race
+//   test/mc ... --build even|engine|chassis|arsenal|none   what they buy
+//   test/mc ... --perks                     how far runs with each perk get
 //   test/mc ... --csv                       one line a race
 //
 // The bots steer like the rivals, but late and clumsily, as people do:
@@ -23,12 +25,19 @@ static const Bot BOTS[] = { { "novice", 5, 0, 14 }, { "average", 3, 50, 6 }, { "
 
 int main(int argc, char** argv) {
   int runs = 300, maxRaces = 30;
-  bool csv = false;
+  bool csv = false, perks = false;
+  int build = TREES;                                   // a tree, TREES = even, -1 = nothing
+  double perkRaces[PERKS] = {0}; long perkRuns[PERKS] = {0}, scrapTotal = 0, repairs = 0, levels = 0;
   const Bot* bot = &BOTS[1];
   for (int i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--runs") && i + 1 < argc) runs = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--max") && i + 1 < argc) maxRaces = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--csv")) csv = true;
+    else if (!strcmp(argv[i], "--perks")) perks = true;
+    else if (!strcmp(argv[i], "--build") && i + 1 < argc) {
+      const char* b = argv[++i];
+      build = !strcmp(b, "engine") ? ENGINE : !strcmp(b, "chassis") ? CHASSIS : !strcmp(b, "arsenal") ? ARSENAL : !strcmp(b, "none") ? -1 : TREES;
+    }
     else if (!strcmp(argv[i], "--bot") && i + 1 < argc) {
       bot = nullptr;
       for (auto& b : BOTS) if (!strcmp(b.name, argv[i + 1])) bot = &b;
@@ -42,6 +51,7 @@ int main(int argc, char** argv) {
   if (csv) printf("seed,race,place,frames,best_lap\n");
   for (int r = 0; r < runs; r++) {
     uint16_t seed = rnd() | 1;
+    runNew(seed);
     for (int n = 1; n <= maxRaces; n++) {
       raceStart(seed, n);
       uint8_t queue[16] = {0};
@@ -77,13 +87,37 @@ int main(int argc, char** argv) {
       bool wreck = !kart[0].hull;
       if (wreck) wrecked[n]++; else places[n][race.place - 1]++;
       if (csv) printf("%u,%d,%d,%u,%u\n", seed, n, race.place, race.time, race.bestLap);
-      if (wreck || race.place == KARTS || n == maxRaces) { reached += n; break; }
+      if (wreck || race.place == KARTS || n == maxRaces) {
+        reached += n;
+        for (int p = 0; p < PERKS; p++) if (perkBits >> p & 1) { perkRuns[p]++; perkRaces[p] += n; }
+        levels += run.level[0] + run.level[1] + run.level[2];
+        break;
+      }
+      // The garage: mend to 60% first, then the build, then what is left.
+      scrapTotal += runPay(race.place, race.scrap, kart[0].hull);
+      while (run.hull * 10 < runMaxHull() * 6 && runRepair()) repairs++;
+      while (build >= 0) {
+        int t = build;
+        if (t == TREES || !runCost(t)) {               // the lowest tree
+          t = 0;
+          for (int i = 1; i < TREES; i++) if (run.level[i] < run.level[t]) t = i;
+        }
+        if (!runBuy(t)) break;
+        if (runFork(t) < FORKS) runPick(t, rnd() & 1);
+      }
     }
   }
   if (csv) return 0;
   printf("%-8s %d runs: last race %.1f on average, %.0f s a race, %.1f%% of it in the sand, %.0f%% close finishes\n",
          bot->name, runs, (double)reached / runs, frames / 30.0 / races, 100.0 * sand / frames, 100.0 * close / races);
   printf("           %.1f damage taken a race, %.2f rivals wrecked a race\n", (double)statTaken / races, (double)rivalWrecks / races);
+  printf("           %.1f scrap a race, %.1f hull points mended a run, %.1f levels bought a run\n", (double)scrapTotal / races, (double)repairs / runs, (double)levels / runs);
+  if (perks) {
+    static const char* P[] = { "hot start", "slipstream", "long burn", "ram", "redline", "spike trail", "dune tyres", "quick sparks", "roll cage", "spiked rims",
+      "double drift", "skid plate", "hunter", "trapper", "twin", "heavy", "hoarder", "scavenger" };
+    for (int p = 0; p < PERKS; p += 2)
+      printf("  %-12s %5.1f (%4ld runs)   %-12s %5.1f (%4ld runs)\n", P[p], perkRaces[p] / std::max(1L, perkRuns[p]), perkRuns[p], P[p + 1], perkRaces[p + 1] / std::max(1L, perkRuns[p + 1]), perkRuns[p + 1]);
+  }
   const char* NAMES[] = { "", "harpoon", "hound", "spikes", "drum", "nitro", "plating", "storm" };
   printf("  hits per use:");
   for (int w = 1; w < W_COUNT; w++) if (w != W_NITRO) printf(" %s %.2f", NAMES[w], (double)statHits[w] / (statFired[w] ? statFired[w] : 1));

@@ -17,3 +17,6 @@ void fbPlate() {}
 void fbStorm() {}
 void fbBlast() {}
 void fbWarn() {}
+void fbScrap() {}
+void fbBuy() {}
+void fbDeny() {}

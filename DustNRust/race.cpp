@@ -9,7 +9,21 @@ bool offRoad(const Kart& k) { return !roadAt(k.x, k.y); }
 
 // ---------------------------------------------------------------- driving
 
-static void drive(Kart& k, uint8_t b, bool player) {
+uint8_t driftNeed() { return perk(P_SPARKS) ? DRIFT_CHARGE * 2 / 3 : DRIFT_CHARGE; }
+
+void boostKart(uint8_t i, uint8_t frames) {
+  if (!i) {
+    if (perk(P_LONGBURN)) frames += frames >> 1;
+    fbBoost();
+  }
+  kart[i].boost = frames;
+}
+
+// Every perk here is the player's: rivals have none.
+static void drive(uint8_t i, uint8_t b) {
+  Kart& k = kart[i];
+  bool player = !i;
+  uint8_t need = player ? driftNeed() : DRIFT_CHARGE;
   if (k.plate) k.plate--;
   if (k.slow) k.slow--;
   if (k.roll) k.roll--;
@@ -30,21 +44,22 @@ static void drive(Kart& k, uint8_t b, bool player) {
       k.charge = 0;
     }
   } else if (k.drift) {
-    if (k.charge >= DRIFT_CHARGE) {
-      k.boost = DRIFT_BOOST;
-      if (player) fbBoost();
-    }
+    if (k.charge >= need) boostKart(i, player && perk(P_DOUBLE) && k.charge >= need * 2 ? DRIFT_BOOST * 2 : DRIFT_BOOST);
     k.drift = 0;
   }
   bool rough = offRoad(k);
   if (k.drift) {
     if (rough) k.charge = 0;             // no charging in the sand
-    else if (k.charge < 255 && ++k.charge == DRIFT_CHARGE && player) fbCharged();
+    else if (k.charge < 255) {
+      k.charge++;
+      if (player && (k.charge == need || (perk(P_DOUBLE) && k.charge == need * 2))) fbCharged();
+    }
     if (player && !(k.charge & 7)) fbSkid();
-    k.ang += k.drift * 500 + k.steer * 16;
+    k.ang += k.drift * (player ? 500 + run.level[CHASSIS] * 8 : 500) + k.steer * 16;
   } else {
     // Turning needs some speed, and is full from a third of the top speed.
     int16_t t = k.speed > TOP_SPEED / 3 ? 28 : k.speed / 36;
+    if (player) t += run.level[CHASSIS];
     k.ang += k.steer * t;
   }
   // The rig's motion swings round to where it points: fast on grip, slowly
@@ -52,15 +67,21 @@ static void drive(Kart& k, uint8_t b, bool player) {
   int16_t slip = k.ang - k.mov;
   k.mov += k.drift ? slip >> 3 : slip >> 1;
 
-  int16_t top = TOP_SPEED / 100 * k.top;
+  uint8_t pct = k.top, pull = 24;
+  if (player) {
+    pull += run.level[ENGINE] * 2;
+    if (perk(P_REDLINE) && k.hull * 2 <= runMaxHull()) pct += 8;
+    if (race.slip) { race.slip--; pct += SLIP_SPEED; }
+  }
+  int16_t top = TOP_SPEED / 100 * pct;
   if (k.boost) { k.boost--; top += BOOST_SPEED; }
-  else if (rough) top >>= 1;
+  else if (rough) top = player && perk(P_DUNE) ? top - (top >> 2) : top >> 1;
   if (b & BTN_DOWN) top = TOP_SPEED / 4;
   if (k.slow) top -= top >> 2;
   if (spinning) top = 0;
   if (top > SPEED_CAP) top = SPEED_CAP;
   if (k.speed < top) {
-    k.speed += k.boost ? 160 : 24 + ((top - k.speed) >> 5);
+    k.speed += k.boost ? 160 : pull + ((top - k.speed) >> 5);
     if (k.speed > top) k.speed = top;
   } else if (k.speed > top) {
     k.speed -= (b & BTN_DOWN) ? 110 : 60;
@@ -69,6 +90,9 @@ static void drive(Kart& k, uint8_t b, bool player) {
   uint8_t v = k.speed >> 4, dir = k.mov >> 8;     // at most 250
   k.x += (cos8(dir) * v) >> 7;
   k.y += (sin8(dir) * v) >> 7;
+  if (!player || (race.time & 7)) return;
+  if (perk(P_TRAIL) && k.boost) dropSpikes(0);
+  if (perk(P_SLIPSTREAM) && rigAhead(0, 4 * CELL)) race.slip = 10;
 }
 
 // Rigs that touch are pushed apart, and the one behind loses speed.
@@ -83,6 +107,12 @@ static void bump(uint8_t i, uint8_t j) {
   uint8_t dir = a.mov >> 8;
   Kart& behind = (int32_t)dx * cos8(dir) + (int32_t)dy * sin8(dir) > 0 ? a : b;
   behind.speed -= behind.speed >> 4;
+  if (!i) {
+    // Ram: a boosted hit from behind. Rims: a hit from the side.
+    int16_t f = (dx * (int32_t)cos8(dir) + dy * (int32_t)sin8(dir)) >> 7;
+    if (perk(P_RAM) && f > 0 && a.boost) hitKart(j, 2, 0);
+    if (perk(P_RIMS) && f < 220 && f > -220) hitKart(j, 1, 0);
+  }
   if (!i) fbBump();
   // Plating makes a ram hurt.
   bool pa = a.plate, pb = b.plate;
@@ -155,7 +185,9 @@ static void setPace(uint8_t i) {
   int16_t d = distance(kart[0]) - distance(kart[i]);
   gap = d > 24 ? 6 : d < -24 ? -6 : d / 4;
 #endif
-  uint8_t base = RIVAL_SPEED + (race.number > 40 ? 40 : race.number) + i * 2 - 3;
+  uint8_t more = race.number;
+  if (more > HARD_RACE) more = more > 30 ? 50 : more * 2 - HARD_RACE;
+  uint8_t base = RIVAL_SPEED + more + i * 2 - 3;
   kart[i].top = base + gap;
 }
 
@@ -169,6 +201,7 @@ void raceStart(uint16_t runSeed, uint8_t number) {
   race.countdown = COUNTDOWN;
   race.place = KARTS;
   trackGenerate(raceSeed(runSeed, number));
+  if (!run.hull) run.hull = runMaxHull();     // a test's race outside a run
   weaponsReset();
   for (uint8_t i = 0; i < KARTS; i++) {
     Kart& k = kart[i];
@@ -181,15 +214,17 @@ void raceStart(uint16_t runSeed, uint8_t number) {
     k.y = wayY(k.wp) + cos8(a) * across;
     k.ang = k.mov = (uint16_t)a << 8;
     k.top = 100;
-    k.hull = i ? RIVAL_HULL : PLAYER_HULL;
+    k.hull = i ? RIVAL_HULL + number / RIVAL_HULL_EVERY : run.hull;
     k.lane = (int8_t)rngRange(33) - 16;
   }
+  kart[0].top += run.level[ENGINE] * ENGINE_SPEED / 4;
 }
 
 uint8_t raceUpdate(uint8_t buttons) {
   if (race.countdown) {
     race.countdown--;
     if (race.countdown % FPS == 0) fbCount(!race.countdown);
+    if (!race.countdown && perk(P_HOTSTART)) boostKart(0, 60);
     return RACE_ON;
   }
   race.time++;
@@ -213,7 +248,7 @@ uint8_t raceUpdate(uint8_t buttons) {
       uint8_t f = botFire(i);
       if (f) useItem(i, f & BTN_DOWN);
     }
-    drive(k, i ? driveBot(i) : buttons, !i);
+    drive(i, i ? driveBot(i) : buttons);
   }
   for (uint8_t i = 0; i < KARTS; i++)
     for (uint8_t j = i + 1; j < KARTS; j++)

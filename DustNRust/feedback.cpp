@@ -61,7 +61,7 @@ struct Sfx { uint16_t count; int8_t slide; uint8_t frames, mode; };
 #define PRI(p) ((p) << 4)   // a busy pin only takes an effect at least as important
 enum : uint8_t { SFX_BOOST, SFX_ROAR, SFX_CHARGED, SFX_SKID, SFX_BUMP, SFX_COUNT, SFX_GO,
                  SFX_FIRE, SFX_DROP, SFX_HIT, SFX_HURT, SFX_OOF, SFX_CLANG, SFX_STORM,
-                 SFX_BLAST, SFX_CRACKLE, SFX_WARN };
+                 SFX_BLAST, SFX_CRACKLE, SFX_WARN, SFX_SCRAP, SFX_DENY };
 static const Sfx SFX[] PROGMEM = {
   { HZ(400), -3, 9, PRI(2) },                   // boost: a rising whine...
   { HZ2(180), 4, 12, NOISE | LOWPIN | PRI(2) }, // ...over a roar
@@ -80,6 +80,8 @@ static const Sfx SFX[] PROGMEM = {
   { HZ2(200), 4, 18, NOISE | LOWPIN | PRI(3) }, // blast: a roar...
   { HZ(900), 3, 8, NOISE | PRI(2) },            // ...and its crackle
   { HZ(1500), 0, 2, PRI(1) },                   // warning: a pip
+  { HZ(900), -3, 4, PRI(1) },                   // scrap: a chink, rising
+  { HZ2(130), 0, 6, LOWPIN | PRI(2) },          // can't pay: a low buzz
 };
 struct Chan { uint16_t count; int8_t slide; uint8_t left, mode; };
 static Chan chan[2];   // speaker pins 1 and 2
@@ -160,6 +162,9 @@ void fbClang() { led(0, 0, 255, 8); sfx(SFX_CLANG); }
 void fbPlate() { fbClang(); }
 void fbStorm() { sfx(SFX_STORM); }
 void fbBlast() { flash = 2; led(255, 96, 0, 8); sfx(SFX_BLAST); sfx(SFX_CRACKLE); }
+void fbScrap() { sfx(SFX_SCRAP); }
+void fbBuy() { jingleStart(J_ITEM); }
+void fbDeny() { sfx(SFX_DENY); }
 void fbWarn() { sfx(SFX_WARN); }
 void fbJingle(uint8_t j) { jingleStart((const uint8_t*)pgm_read_ptr(&JINGLES[j])); }
 

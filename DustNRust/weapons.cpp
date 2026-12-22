@@ -25,6 +25,11 @@ static bool near(uint16_t ax, uint16_t ay, uint16_t bx, uint16_t by, int16_t r) 
   return dx < r && dx > -r && dy < r && dy > -r;
 }
 
+// The pair of weapons the player has picked as favourites.
+static bool favourite(uint8_t w) {
+  return (perk(P_HUNTER) && (w == W_HARPOON || w == W_HOUND)) || (perk(P_TRAPPER) && (w == W_SPIKES || w == W_DRUM));
+}
+
 // ---------------------------------------------------------------- damage
 
 void hitKart(uint8_t i, uint8_t damage, uint8_t by) {
@@ -36,9 +41,15 @@ void hitKart(uint8_t i, uint8_t damage, uint8_t by) {
     if (!i) fbClang();
     return;
   }
+  if (i && !by) {                         // the player's hit on a rival
+    if (run.level[ARSENAL]) damage += ((rngNext() & 15) + run.level[ARSENAL] * ARSENAL_ODDS) >> 4;
+    if (perk(P_SCAVENGER)) race.scrap++;
+    if (k.hull <= damage) race.scrap += PAY_WRECK;
+  }
   STAT(i ? 0 : statTaken += damage);
   k.hull = k.hull > damage ? k.hull - damage : 0;
-  k.spin = SPIN_TIME;
+  k.spin = !i && perk(P_CAGE) ? SPIN_GRACE + 10 : SPIN_TIME;
+  if (i && !by) k.spin += run.level[ARSENAL] * ARSENAL_SPIN;
   k.drift = 0;
   k.boost = 0;
   k.speed >>= 1;
@@ -76,10 +87,15 @@ void useItem(uint8_t i, bool back) {
   Kart& k = kart[i];
   uint8_t w = k.item;
   if (!w || k.roll || !racing(k) || k.spin > SPIN_GRACE) return;
-  k.item = W_NONE;
+  if (!i && perk(P_TWIN) && favourite(w) && !race.twin) {
+    race.twin = true;                     // it stays for a second shot
+  } else {
+    k.item = W_NONE;
+    if (!i) { k.item = race.spare; race.spare = W_NONE; race.twin = false; }
+  }
   k.held = 0;
   STAT(statFired[w]++);
-  if (w == W_NITRO) { k.boost = NITRO_TIME; if (!i) fbBoost(); return; }
+  if (w == W_NITRO) { boostKart(i, NITRO_TIME); return; }
   if (w == W_PLATING) { k.plate = PLATE_TIME; if (!i) fbPlate(); return; }
   if (w == W_STORM) {
     uint8_t me = placeOf(i);
@@ -106,8 +122,21 @@ void useItem(uint8_t i, bool back) {
   s->life = 36;
   if (w == W_HOUND) { s->step = 145; s->life = 150; }
   if (w == W_DRUM) { s->step = 170; s->life = 15; }
+  if (!i && race.twin && w == W_HARPOON) s->dir -= 3;   // a pair, side by side
   if (back && w != W_HARPOON) { s->step = 0; s->life = 200; }
   if (near(k.x, k.y, kart[0].x, kart[0].y, 8 * CELL)) fbFire(!s->step);
+}
+
+void dropSpikes(uint8_t i) {
+  Shot* s = freeShot();
+  if (!s) return;
+  uint8_t dir = (kart[i].ang >> 8) + 128;
+  s->type = W_SPIKES;
+  s->owner = i;
+  s->x = kart[i].x + cos8(dir) * 5;
+  s->y = kart[i].y + sin8(dir) * 5;
+  s->step = 0;
+  s->life = 60;
 }
 
 // The place of a box on its row: 0 to 2 across the road.
@@ -115,10 +144,25 @@ void boxAt(uint8_t i, uint16_t& x, uint16_t& y) {
   wayBeside(i / 3 * (WAYPOINTS / BOX_ROWS) + 10, (int8_t)(i % 3) * 15 - 15, x, y);
 }
 
-static void roll(uint8_t i) {
+static uint8_t roll(uint8_t i) {
+  if (!i && (perk(P_HUNTER) || perk(P_TRAPPER)) && (rngNext() & 63) < 6 + run.level[ARSENAL] * 3) {
+    bool second = rngNext() & 1;
+    return perk(P_HUNTER) ? (second ? W_HOUND : W_HARPOON) : (second ? W_DRUM : W_SPIKES);
+  }
   uint8_t r = rngNext() & 63, p = placeOf(i) - 1, w = 0;
   while (r >= romU8(ODDS[p][w])) r -= romU8(ODDS[p][w++]);
-  kart[i].item = w + 1;
+  return w + 1;
+}
+
+static void takeBox(uint8_t i) {
+  if (kart[i].item) {                     // hands full
+    if (i) return;
+    if (perk(P_HOARDER) && !race.spare) race.spare = roll(0);
+    else race.scrap++;                    // a box is worth a bit of scrap
+    fbScrap();
+    return;
+  }
+  kart[i].item = roll(i);
   kart[i].roll = 24;                      // the reel spins before it can be used
   kart[i].held = 0;
   if (!i) fbItem();
@@ -143,15 +187,23 @@ static uint8_t ahead(uint8_t me, uint16_t x, uint16_t y, uint8_t dir, int16_t r)
   return best;
 }
 
+// The damage of a shot; Heavy makes the player's favourites hit harder.
+static uint8_t power(uint8_t w, uint8_t owner) {
+  return romU8(DAMAGE[w]) + (!owner && perk(P_HEAVY) && favourite(w));
+}
+
+bool rigAhead(uint8_t i, int16_t r) { return ahead(i, kart[i].x, kart[i].y, kart[i].ang >> 8, r) != NOBODY; }
+
 static void explode(Shot& s) {
-  uint8_t owner = s.owner;
+  uint8_t owner = s.owner, hurt = power(W_DRUM, owner);
+  int16_t r = hurt > romU8(DAMAGE[W_DRUM]) ? 1700 : 1200;
   uint16_t x = s.x, y = s.y;
   s.type = W_NONE;
   addBlast(x, y);
   for (uint8_t j = 0; j < KARTS; j++)
-    if (racing(kart[j]) && near(x, y, kart[j].x, kart[j].y, 1200)) {
+    if (racing(kart[j]) && near(x, y, kart[j].x, kart[j].y, r)) {
       STAT(j != owner && !kart[j].spin ? statHits[W_DRUM]++ : 0);
-      hitKart(j, romU8(DAMAGE[W_DRUM]), owner);
+      hitKart(j, hurt, owner);
     }
 }
 
@@ -194,9 +246,10 @@ static void moveShot(Shot& s) {
     if (!racing(kart[j]) || (s.step && j == s.owner)) continue;
     if (!near(s.x, s.y, kart[j].x, kart[j].y, 420)) continue;
     if (kart[j].spin && !s.step) continue;   // don't waste a trap
+    if (!j && s.type == W_SPIKES && perk(P_SKID)) continue;
     if (s.type == W_DRUM) { explode(s); return; }
     STAT(j != s.owner && !kart[j].spin ? statHits[s.type]++ : 0);
-    hitKart(j, romU8(DAMAGE[s.type]), s.owner);
+    hitKart(j, power(s.type, s.owner), s.owner);
     s.type = W_NONE;
     return;
   }
@@ -252,7 +305,7 @@ void weaponsUpdate() {
       if (!placed) { boxAt(i, x, y); placed = true; }
       if (!near(x, y, k.x, k.y, 480)) continue;
       boxTimer[i] = 150;
-      if (!k.item) roll(j);
+      takeBox(j);
       break;
     }
   }

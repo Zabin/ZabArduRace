@@ -12,6 +12,9 @@ struct SaveData {
   uint16_t runs;
   uint16_t lastSeed;
 };
+// The suspended run (run.h), written in the garage and at every start.
+#define RUN_ADDR 0x258
 extern SaveData save;
 void saveLoad();
+void runWrite();
 void saveWrite();       // only writes the bytes that changed
