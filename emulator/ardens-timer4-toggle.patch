@@ -1,0 +1,24 @@
+diff --git a/src/absim_timer.hpp b/src/absim_timer.hpp
+index 621eeb8..c502298 100644
+--- a/src/absim_timer.hpp
++++ b/src/absim_timer.hpp
+@@ -1083,6 +1083,10 @@ static void timer4_refresh_config(atmega32u4_t& cpu, bool force_active)
+     cpu.update_sound();
+     cpu.sound_pwm = false;
+     uint32_t com = timer.com4a = tccr4a >> 6;
++    // Non-PWM mode: COM4A = 01 toggles OC4A (PC7) alone at each compare
++    // match (ATmega32u4 datasheet, compare output mode, non-PWM). 4 marks it.
++    if(com == 1 && (tccr4a & reg::bit::TCCR4A::PWM4A) == 0)
++        timer.com4a = 4;
+     if((tccr4a & (reg::bit::TCCR4A::COM4A1 | reg::bit::TCCR4A::COM4A0)) != 0 &&
+         (tccr4a & reg::bit::TCCR4A::PWM4A) != 0)
+     {
+@@ -1270,6 +1274,8 @@ static void timer4_advance_ticks(atmega32u4_t& cpu, uint64_t ticks, uint64_t eve
+ 
+         if(tcnt == ocrNa)
+         {
++            if(com4a == 4)
++                set_portc7(cpu, (cpu.data[reg::addr::PINC] & reg::bit::PINC::PINC7) == 0);
+             if(com4a == 1) set_portc(cpu, false, true);
+             if(com4a == 2) set_portc7(cpu, false);
+             if(com4a == 3) set_portc7(cpu, true);

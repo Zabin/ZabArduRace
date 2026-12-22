@@ -47,7 +47,11 @@ Three cameras were prototyped and timed on the emulated chip
 | Top-down | 11.5 ms |
 
 A 30 fps frame is 33.3 ms, so the game runs at 30 fps. The ground is
-sampled 64x40 and doubled across to 128 px.
+sampled 64x40 and doubled across to 128 px. In the game its inner loop is
+assembly, and a whole race frame takes 58-60% of the time on average, 73% at
+the most.
+
+![The slice](img/slice.png)
 
 ## The run
 1. Race. The hull carries damage from race to race.
@@ -98,7 +102,7 @@ Monte Carlo to correct.
 ## Circuits
 - Each race's circuit comes from the run seed and the race number, so seeds
   can be shared and replayed.
-- A ring of control points with random radii, joined by a smooth closed
+- A ring of 16 control points with random radii, joined by a smooth closed
   curve and painted as road into a 64x64-cell bitmap (512 bytes of RAM).
 - The same curve gives waypoints: lap counting, places, rival steering and
   where item boxes go.
@@ -146,8 +150,8 @@ starts at 0x250, so all three keep their saves on one Arduboy.
   worth picking as the preferred one.
 
 ## Phases
-1. **Setup:** tooling from the earlier games, title, seed entry, save.
-2. **Drivable slice:** one generated circuit, drifting, 3 rivals, laps,
+1. **Setup** (done)**:** tooling from the earlier games, title, seed entry, save.
+2. **Drivable slice** (done)**:** one generated circuit, drifting, 3 rivals, laps,
    places. Stop here for a feel check on the Arduboy.
 3. **Weapons and hull:** item boxes, the 7 weapons, damage, wrecks.
 4. **The run:** scrap, garage, trees, perks, scaling, suspend save.

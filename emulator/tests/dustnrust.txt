@@ -1,0 +1,67 @@
+# Dust 'n Rust on the real compiled .hex: boot, tune, save, a race with
+# drifting, the pause map, the frame rate and the stack.
+# Save at 0x250 (592): 'D' 'R', best race, runs (2), last seed (2).
+mark
+frames 90
+expect-not-blank
+expect-sound
+expect-eeprom 592 68
+expect-eeprom 593 82
+expect-eeprom 594 0
+shot title
+frames 60
+
+# Always the same circuit: put BEEF in the save as the last seed, reset, and
+# take it with B on the SEED row.
+poke-eeprom 597 0xEF
+poke-eeprom 598 0xBE
+reset
+frames 60
+press DOWN
+press B
+press UP
+
+# Start: the countdown, then the flag.
+press A
+expect-eeprom 594 1
+expect-eeprom 595 1
+frames 30
+shot countdown
+mark
+frames 180
+expect-led green
+expect-sound
+mark
+hold UP 90
+expect-activity
+shot race1
+print-screen-hash
+# Drive about: straight on, bends, drifts and the sand.
+hold RIGHT 40
+frames 60
+hold RIGHT+A 70
+shot drift
+frames 40
+hold LEFT+A 70
+frames 130
+shot race2
+print-screen-hash
+hold LEFT 60
+frames 200
+hold RIGHT+A 90
+frames 200
+expect-load 97
+
+# Pause on B, back to the race on letting go.
+hold B 60
+shot pause
+remember
+frames 20
+expect-changed
+# Pause, then A quits to the title and does not start a new run.
+hold B 60
+hold B+A 6
+frames 30
+shot title2
+expect-eeprom 595 1
+expect-stack-free 200
