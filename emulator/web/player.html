@@ -57,6 +57,8 @@ kbd{font:600 13px ui-monospace,monospace;background:var(--bg);border:1px solid v
 .note{font-size:13px;color:var(--muted);margin:14px 0 0}
 .note a{color:inherit}
 .loading{position:absolute;inset:0;display:grid;place-items:center;color:#8f969b;font:500 14px "Chakra Petch",sans-serif}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.device{touch-action:none}
 .dpad,.ab{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .tip{display:none}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
@@ -217,15 +219,42 @@ var GAME_HEX = "__GAME_HEX__";
     });
     return [best];
   }
-  for (const [sel, keys] of [['.dpad', padKeys], ['.ab', abKeys]]) {
-    const el = document.querySelector(sel);
-    const on = e => { fingers.set(e.pointerId, keys(el, e.clientX, e.clientY)); sync(); };
-    const off = e => { if (fingers.delete(e.pointerId)) sync(); };
-    el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); on(e); });
-    el.addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) on(e); });
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, off);
-    el.addEventListener('contextmenu', e => e.preventDefault());
+  const pads = [[document.querySelector('.dpad'), padKeys], [document.querySelector('.ab'), abKeys]];
+  const letGo = () => { fingers.clear(); sync(); };
+
+  // Touch: every event brings the list of all fingers on the screen, so the
+  // held buttons are worked out afresh each time. Nothing can stay stuck if
+  // the phone takes a touch away. preventDefault stops the long press that
+  // selects text or opens a menu.
+  const device = document.querySelector('.device');
+  function touches(e) {
+    if (!$('screen').contains(e.target) && e.cancelable) e.preventDefault();
+    fingers.clear();
+    for (const t of e.touches)
+      for (const [el, keys] of pads)
+        if (el.contains(t.target)) fingers.set(t.identifier, keys(el, t.clientX, t.clientY));
+    sync();
   }
+  for (const t of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) device.addEventListener(t, touches, { passive: false });
+  for (const t of ['touchend', 'touchcancel']) window.addEventListener(t, e => { if (!e.touches.length) letGo(); });
+
+  // Mouse and pen.
+  for (const [el, keys] of pads) {
+    const on = e => { fingers.set('mouse', keys(el, e.clientX, e.clientY)); sync(); };
+    el.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch') return;
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      on(e);
+    });
+    el.addEventListener('pointermove', e => { if (fingers.has('mouse')) on(e); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'])
+      el.addEventListener(t, e => { if (e.pointerType !== 'touch') letGo(); });
+  }
+  window.addEventListener('blur', letGo);
+  window.addEventListener('pagehide', letGo);
+  document.addEventListener('visibilitychange', letGo);
+  for (const t of ['selectstart', 'contextmenu', 'dragstart']) document.addEventListener(t, e => e.preventDefault());
 
   $('restart').addEventListener('click', () => loadFile('DustNRust.hex', gameBytes));
   $('pick').addEventListener('click', () => $('file').click());
