@@ -1,0 +1,19 @@
+drifter  2000 runs: last race 6.8 on average, 77 s a race, 3.2% of it in the sand, 48% close finishes
+           3.5 damage taken a race, 1.29 rivals wrecked a race
+           15.6 scrap a race, 7.8 hull points mended a run, 10.8 levels bought a run
+  hits per use: harpoon 0.31 hound 0.62 spikes 0.76 drum 0.64 plating 0.45 storm 1.66
+  race  runs   1st   2nd   3rd   4th  wreck
+     1  2000   71%   15%    6%    4%    5%
+     2  1836   65%   13%    5%    3%   15%
+     3  1517   67%   12%    4%    2%   15%
+     4  1268   83%    9%    0%    0%    9%  duel
+     5  1052   69%   13%    5%    2%   10%
+     6   926   68%   15%    5%    3%    9%
+     7   817   71%   15%    3%    1%    9%
+     8   735   61%   14%    0%    0%   25%  duel
+     9   449   78%   12%    5%    1%    4%
+    12   375   71%   26%    0%    0%    3%  duel
+    13   268   69%   19%    7%    3%    2%
+    16   238   58%   42%    0%    0%    0%  duel
+    17   139   51%   27%   15%    7%    0%
+    20   114   48%   52%    0%    0%    0%  duel

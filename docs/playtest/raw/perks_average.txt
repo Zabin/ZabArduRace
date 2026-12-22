@@ -1,0 +1,25 @@
+average  4000 runs: last race 5.2 on average, 82 s a race, 9.1% of it in the sand, 56% close finishes
+           3.5 damage taken a race, 1.15 rivals wrecked a race
+           13.1 scrap a race, 5.5 hull points mended a run, 8.0 levels bought a run
+  hot start      7.3 (1292 runs)   slipstream     7.0 (1264 runs)
+  long burn     11.3 ( 520 runs)   ram           11.2 ( 470 runs)
+  redline       14.8 ( 139 runs)   spike trail   17.3 ( 171 runs)
+  dune tyres     7.6 (1108 runs)   quick sparks   7.8 (1090 runs)
+  roll cage     11.6 ( 429 runs)   spiked rims   12.3 ( 405 runs)
+  double drift  16.4 ( 134 runs)   skid plate    17.2 ( 132 runs)
+  hunter         8.1 ( 992 runs)   trapper        8.3 ( 960 runs)
+  twin          12.9 ( 336 runs)   heavy         12.5 ( 366 runs)
+  hoarder       17.3 ( 114 runs)   scavenger     17.4 ( 124 runs)
+  hits per use: harpoon 0.31 hound 0.65 spikes 0.74 drum 0.68 plating 0.38 storm 1.83
+  race  runs   1st   2nd   3rd   4th  wreck
+     1  4000   55%   20%   12%    9%    3%
+     2  3520   49%   18%   12%    8%   12%
+     3  2808   54%   17%   10%    6%   13%
+     4  2283   68%   19%    0%    0%   12%  duel
+     5  1556   62%   15%    8%    6%    9%
+     6  1320   60%   16%   10%    8%    7%
+     7  1129   61%   19%    9%    5%    5%
+     8  1012   55%   26%    0%    0%   19%  duel
+     9   553   66%   19%    8%    3%    3%
+    12   445   53%   45%    0%    0%    2%  duel
+    13   238   61%   24%   10%    5%    2%
