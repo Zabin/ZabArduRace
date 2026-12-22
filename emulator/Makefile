@@ -59,6 +59,8 @@ test: $(BIN) $(HEX_GAME) $(HEX_AUTO) $(HEX_HELLO) $(HEX_BTN)
 	  --data-end $$($(ROOT)/tools/data_end.sh $(ROOT)/build/DustNRust/DustNRust.elf)
 	$(BIN) $(HEX_AUTO) --script tests/autoplay.txt --shots $(SHOTS) \
 	  --data-end $$($(ROOT)/tools/data_end.sh $(ROOT)/build/DustNRustAuto/DustNRustAuto.elf)
+	$(BIN) $(HEX_AUTO) --script tests/lategame.txt --shots $(SHOTS) \
+	  --data-end $$($(ROOT)/tools/data_end.sh $(ROOT)/build/DustNRustAuto/DustNRustAuto.elf)
 
 WEB := $(ROOT)/build/web/dustnrust-emulator.html
 

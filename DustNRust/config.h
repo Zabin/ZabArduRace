@@ -76,10 +76,24 @@
 #define ARSENAL_SPIN 7        // frames longer a level that the player's hits spin a rig
 #endif
 #ifndef ARSENAL_ODDS
-#define ARSENAL_ODDS 5        // 16ths of a point of damage a level adds to a hit
+#define ARSENAL_ODDS 7        // 16ths of a point of damage a level adds to a hit
 #endif
 #ifndef RIVAL_HULL_EVERY
 #define RIVAL_HULL_EVERY 4    // races for each extra point of rivals' hull
+#endif
+// Every 4th race is a duel with a warlord: rig 1, alone.
+#define DUEL_EVERY 4
+#ifndef WAR_HULL
+#define WAR_HULL 10           // plus 1 for each race into the run
+#endif
+#ifndef WAR_REARM
+#define WAR_REARM 250         // frames between the items a warlord gets by itself
+#endif
+#ifndef WAR_SPEED
+#define WAR_SPEED (-2)        // percent, against the other rivals
+#endif
+#ifndef PAY_WARLORD
+#define PAY_WARLORD 12        // on top of the pay for coming first
 #endif
 #define SPIN_GRACE 30         // frames after a spin-out when nothing can hit
 #define SPIN_TIME (SPIN_GRACE + 24)

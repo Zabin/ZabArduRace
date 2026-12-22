@@ -320,6 +320,18 @@ static void testRun() {
   COMPARE(P_HOARDER, { emptyRoad(); memset(boxTimer, 0, sizeof(boxTimer)); kart[0].item = W_NITRO; kart[0].wp = 10; boxAt(1, kart[0].x, kart[0].y);
     weaponsUpdate(); got = race.spare ? 1 : 0; if (!got) CHECK(race.scrap == 1, "a box with full hands gave %d scrap", race.scrap); })
   COMPARE(P_SCAVENGER, { line(4000); hitKart(1, 1, 0); got = race.scrap; })
+  // Duels: one warlord with its hull; second place loses, a wreck wins.
+  for (int n = 4; n <= 16; n += 4) {
+    runNew(3); run.race = n;
+    raceStart(3, n);
+    CHECK(kart[1].hull == warHull(n) && !kart[2].hull && !kart[3].hull, "duel %d: hulls %d %d %d", n, kart[1].hull, kart[2].hull, kart[3].hull);
+    int used = 0, f = 0;
+    while (raceUpdate(driveBot(0)) == RACE_ON && ++f < 9000) { kart[0].hull = 10; used += kart[1].item != 0; CHECK(race.place <= 2, "duel place %d", race.place); }
+    CHECK(used > 100, "warlord %d is unarmed", n);
+    CHECK(f < 9000 && raceLost() == (race.place > 1), "duel %d: place %d lost %d", n, race.place, raceLost());
+  }
+  raceStart(3, 3); race.place = 3; CHECK(!raceLost(), "third place lost");
+  race.place = 4; CHECK(raceLost(), "last place won");
   runNew(1);
   printf("run, garage and all %d perks passed; %d scrap buys everything\n", PERKS, spent);
 }

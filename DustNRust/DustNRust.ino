@@ -107,9 +107,6 @@ static void updateTitle() {
   }
 }
 
-// Wrecked, or last.
-static bool runOver() { return !kart[0].hull || race.place == KARTS; }
-
 static void updateRace() {
   if (arduboy.pressed(B_BUTTON)) {
     if (++bHeld >= HOLD_PAUSE) {
@@ -126,7 +123,7 @@ static void updateRace() {
 #endif
   if (raceUpdate(buttons) != RACE_ON) {
     fbReset();
-    bool out = runOver();
+    bool out = raceLost();
     fbJingle(out ? JG_LOSE : JG_WIN);
     if (out) run.magic = 0;             // the run is gone for good
     else earned = runPay(race.place, race.scrap, kart[0].hull);
@@ -151,7 +148,7 @@ static void updatePause() {
 }
 
 static void updateResult() {
-  bool out = runOver();
+  bool out = raceLost();
   arduboy.setTextSize(2);
   arduboy.setCursor(0, 0);
   if (out) arduboy.print(F("RUN OVER"));
@@ -159,7 +156,10 @@ static void updateResult() {
   arduboy.setTextSize(1);
   arduboy.printAt(0, 18, F("RACE "));
   arduboy.print(race.number);
-  if (out) arduboy.print(kart[0].hull ? F("  CAME LAST") : F("  WRECKED"));
+  arduboy.print(F("  "));
+  if (!kart[0].hull) arduboy.print(F("WRECKED"));
+  else if (isDuel(race.number)) { arduboy.print(warName(race.number)); arduboy.print(out ? F(" WON") : F(" BEATEN")); }
+  else if (out) arduboy.print(F("CAME LAST"));
   arduboy.printAt(0, 27, F("TIME "));
   printTime(race.time);
   if (race.bestLap) {

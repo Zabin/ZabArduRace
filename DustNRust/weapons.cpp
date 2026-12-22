@@ -49,7 +49,8 @@ void hitKart(uint8_t i, uint8_t damage, uint8_t by) {
   STAT(i ? 0 : statTaken += damage);
   k.hull = k.hull > damage ? k.hull - damage : 0;
   k.spin = !i && perk(P_CAGE) ? SPIN_GRACE + 10 : SPIN_TIME;
-  if (i && !by) k.spin += run.level[ARSENAL] * ARSENAL_SPIN;
+  if (isDuel(race.number) && i) k.spin = SPIN_GRACE + 12;      // a warlord shrugs it off
+  else if (i && !by) k.spin += run.level[ARSENAL] * ARSENAL_SPIN;
   k.drift = 0;
   k.boost = 0;
   k.speed >>= 1;

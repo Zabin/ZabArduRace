@@ -245,6 +245,12 @@ static void drawThings() {
     if (t.kind < KARTS) {
       const Kart& k = kart[t.kind];
       if (k.spin && k.spin <= SPIN_GRACE && (k.spin & 2)) continue;   // blinks
+      if (isDuel(race.number)) {            // warlords are a size bigger
+        if (t.f < 4200) blit(t.x, y, t.f >= 2600 || (k.spin > SPIN_GRACE && (k.spin & 4)) ? SPR_RIG : SPR_WAR, false);
+        else blit(t.x, y, SPR_RIG_M, false);
+        if (k.plate) arduboy.fillRect(t.x - 12, y - 19, 24, 2, 1);
+        continue;
+      }
       if (t.f < 2600) drawRig(t.x, y, k, 0);
       else blit(t.x, y, t.f < 5200 ? SPR_RIG_M : SPR_RIG_S, false);
     }
@@ -286,6 +292,15 @@ void printHex4(uint16_t v) {
   }
 }
 
+const __FlashStringHelper* warName(uint8_t number) {
+  switch (warlord(number)) {
+    case 0: return F("GRIND");
+    case 1: return F("KENNEL");
+    case 2: return F("BULWARK");
+    default: return F("SIROCCO");
+  }
+}
+
 static void drawHud() {
   arduboy.setCursor(0, 0);
   printPlace(race.place);
@@ -310,6 +325,15 @@ static void drawHud() {
   uint8_t lap = kart[0].lap;
   arduboy.print((uint8_t)(lap ? lap : 1));
   arduboy.print(F("/3"));
+  if (isDuel(race.number)) {                // the warlord's hull, 30 px in all
+    uint8_t left = (uint16_t)kart[1].hull * 30 / warHull(race.number);
+    arduboy.fillRect(96, 9, 32, 5, 1);
+    arduboy.fillRect(97 + left, 10, 30 - left, 3, 0);
+    if (race.countdown > FPS) {
+      arduboy.printAt(25, 28, F("WARLORD "));
+      arduboy.print(warName(race.number));
+    }
+  }
   if (race.countdown) {
     arduboy.setTextSize(2);
     arduboy.setCursor(59, 4);

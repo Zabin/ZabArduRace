@@ -188,8 +188,19 @@ static void setPace(uint8_t i) {
   uint8_t more = race.number;
   if (more > HARD_RACE) more = more > 30 ? 50 : more * 2 - HARD_RACE;
   uint8_t base = RIVAL_SPEED + more + i * 2 - 3;
+  if (isDuel(race.number)) base += WAR_SPEED;
   kart[i].top = base + gap;
 }
+
+// ---------------------------------------------------------------- warlords
+
+// The two items each warlord fights with: Grind, Kennel, Bulwark, Sirocco.
+static const uint8_t WAR_ITEMS[4][2] ROM = {
+  { W_SPIKES, W_DRUM }, { W_HOUND, W_HARPOON }, { W_PLATING, W_HARPOON }, { W_STORM, W_DRUM } };
+
+uint8_t warHull(uint8_t number) { return number > 40 ? WAR_HULL + 40 : WAR_HULL + number; }
+
+bool raceLost() { return !kart[0].hull || race.place > (isDuel(race.number) ? 1 : KARTS - 1); }
 
 // ---------------------------------------------------------------- race
 
@@ -217,7 +228,17 @@ void raceStart(uint16_t runSeed, uint8_t number) {
     k.hull = i ? RIVAL_HULL + number / RIVAL_HULL_EVERY : run.hull;
     k.lane = (int8_t)rngRange(33) - 16;
   }
+  if (isDuel(number)) {                    // alone with the warlord
+    kart[1].hull = warHull(number);
+    kart[2].hull = kart[3].hull = 0;
+    race.place = 2;
+  }
   kart[0].top += run.level[ENGINE] * ENGINE_SPEED / 4;
+}
+
+static uint8_t finish() {
+  if (isDuel(race.number) && race.place == 1) race.scrap += PAY_WARLORD;
+  return RACE_DONE;
 }
 
 uint8_t raceUpdate(uint8_t buttons) {
@@ -253,6 +274,8 @@ uint8_t raceUpdate(uint8_t buttons) {
   for (uint8_t i = 0; i < KARTS; i++)
     for (uint8_t j = i + 1; j < KARTS; j++)
       if (racing(kart[i]) && racing(kart[j])) bump(i, j);
+  if (isDuel(race.number) && !kart[1].item && !(race.time % WAR_REARM))
+    kart[1].item = romU8(WAR_ITEMS[warlord(race.number)][rngNext() & 1]);
   weaponsUpdate();
   for (uint8_t i = 0; i < KARTS; i++) if (racing(kart[i])) progress(kart[i]);
   if (race.warn) race.warn--;
@@ -265,9 +288,10 @@ uint8_t raceUpdate(uint8_t buttons) {
       if (!race.bestLap || t < race.bestLap) race.bestLap = t;
     }
     race.lapStart = race.time;
-    if (kart[0].lap > LAPS) return RACE_DONE;
+    if (kart[0].lap > LAPS) return finish();
     if (lap) fbLap();
   }
   // Everyone else is home or wrecked, so the places are settled.
-  return running ? RACE_ON : RACE_DONE;
+  if (!running) return finish();
+  return RACE_ON;
 }

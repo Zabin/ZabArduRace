@@ -1,6 +1,6 @@
 // The garage between races: levels, repairs, and the perk picked at a fork.
 #include "text.h"
-#include "run.h"
+#include "race.h"
 #include "render.h"
 #include "feedback.h"
 #include "garage.h"
@@ -92,16 +92,24 @@ bool garageUpdate() {
   if (run.hull < runMaxHull()) cost(37, 1);
   arduboy.printAt(6, 46, F("RACE "));
   arduboy.print(run.race);
+  if (isDuel(run.race)) { arduboy.print(F(": ")); arduboy.print(warName(run.race)); }
   arduboy.printAt(0, 10 + cursor * 9, F(">"));
 
   arduboy.setCursor(0, 57);
   if (cursor < TREES) {
-    arduboy.print(text(TRUNK_TEXT, cursor));
+    // Takes turns: what a level gives, then each perk held in this tree.
     uint8_t f = 0;
     while (f < FORKS && run.level[cursor] >= FORK_LEVEL(f)) f++;
-    if (f < FORKS) {
-      arduboy.print(F(", PERK AT "));
-      arduboy.print((uint8_t)FORK_LEVEL(f));
+    uint8_t show = (arduboy.frameCount >> 5) % (f + 1);
+    if (show) {
+      uint8_t fork = cursor * FORKS + show - 1;
+      arduboy.print(text(PERK_TEXT, (fork * 2 + (run.picks >> fork & 1)) * 2));
+    } else {
+      arduboy.print(text(TRUNK_TEXT, cursor));
+      if (f < FORKS) {
+        arduboy.print(F(", PERK AT "));
+        arduboy.print((uint8_t)FORK_LEVEL(f));
+      }
     }
   } else {
     arduboy.print(cursor == ROW_HULL ? F("A MENDS 2 POINTS") : F("A DRIVES ON"));

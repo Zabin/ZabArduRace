@@ -10,10 +10,11 @@ Arduboy and needs only the Arduboy2 library.
 
 ![An item held, item boxes, plating, a hound and a fuel drum in flight, a rival ahead](docs/img/weapons.png)
 
-**Status: phase 3 of 6, weapons and hull.** Circuits, drifting, three armed
-rivals, seven weapons, hull damage and the chain of races work. Scrap, the
-garage with its upgrade trees, and the warlords come next: see
-`docs/DESIGN.md`.
+![The garage, a perk to pick, a warlord, a duel won, a suspended run](docs/img/run.png)
+
+**Status: phase 5 of 6.** The whole game plays: races, weapons, the garage with
+its upgrade trees, and the warlords. What is left is polish and balance after
+play tests: see `docs/DESIGN.md`.
 
 ## Controls
 | Button | In a race |
@@ -26,8 +27,8 @@ garage with its upgrade trees, and the warlords come next: see
 | B (hold) | Pause and see the circuit. Press A as well to quit the run |
 
 Sand halves your speed. Lost in it? The arrows at the top point back to
-the road. Come 3rd or better in 3 laps to go on to the next race, where the
-rivals are a little faster.
+the road. Come 3rd or better in 3 laps to go on to the garage and the next race,
+where the rivals are a little faster. Wreck every rival and you win on the spot.
 
 ## Weapons
 Drive through a crossed box to get an item. You hold one at a time, and the
@@ -44,13 +45,39 @@ further back you are, the better the odds of a strong one.
 | Dust storm | Slows every rig ahead of you | |
 
 A hit spins you out, and nothing can hit you again until you stop blinking.
-The bar at the top left is your hull: 10 points for you, 6 for each rival.
+The bar at the top left is your hull: 10 points to start with, against 6 for a
+rival (more as the run goes on).
 `!` marks beside your rig and a pip mean a shot is coming from behind.
 
-## Seeds
+## The garage
+Damage stays with you from race to race. After each one you are paid in scrap:
+10, 8 or 6 by place, 5 for each rig you wreck, and 1 for a box you drive
+through with your hands full. Spend it on:
+
+- **Hull:** 1 scrap mends 2 points.
+- **Three trees** of 9 levels, each a little dearer than the last. At levels 2,
+  5 and 8 you pick one of two perks for good.
+
+| Tree | Each level | Level 2 | Level 5 | Level 8 |
+|---|---|---|---|---|
+| Engine | Top speed, pick-up | Hot start: boost at the flag, or Slipstream: faster behind a rig | Long burn: boosts last longer, or Ram: boosted rams hurt | Redline: faster on half a hull, or Spike trail: boosts drop spikes |
+| Chassis | Turning; hull every 2nd level | Dune tyres: less slow in sand, or Quick sparks: drifts charge sooner | Roll cage: shorter spin-outs, or Spiked rims: sideswipes hurt | Double drift: a long drift gives a big boost, or Skid plate: spikes can't hurt you |
+| Arsenal | Damage, and hits spin rivals for longer | Hunter: more harpoons and hounds, or Trapper: more spikes and drums | Twin: those fire twice, or Heavy: they hit harder | Hoarder: hold two items, or Scavenger: scrap for every hit |
+
+The bottom line in the garage takes turns showing the perks you hold.
+
+## Warlords
+Every 4th race is a duel with one of four warlords: Grind (spikes and drums),
+Kennel (hounds), Bulwark (plating) and Sirocco (dust storms). Beat them over
+the line or wreck them; second place ends the run. Winning pays 12 extra.
+
+## Seeds and saving
 On the title, up and down choose a row. On SEED, left and right change it by
 one, A picks a new one and B brings back the last one played. The same seed
 always gives the same circuits.
+
+The run is saved in the garage and at every start. Quit or switch off, and
+CONTINUE on the title takes you back to the garage. A lost run is gone.
 
 ## Install on an Arduboy
 1. Download the whole repository (Code, Download ZIP) and unpack it. The
@@ -64,10 +91,11 @@ always gives the same circuits.
 - Rigs behind you are not shown, except on the pause map.
 - Every rival looks the same and is always drawn from behind, whichever way
   it faces.
-- The hull is whole again at every race until the garage exists to repair it.
+- Quitting or switching off in the middle of a race goes back to the garage
+  before it, so a race that goes badly can be tried again.
+- The four warlords share one sprite, and differ in name and weapons.
 - Your own weapons fired backwards are not seen, as nothing behind you is.
 - With 8 shots and drops on the track, a new one replaces the oldest drop.
-- The run can't be suspended yet: switching off loses it.
 - The bots in the Monte Carlo steer worse than people do. Use them to
   compare rules, not to predict how far you will get.
 
@@ -76,7 +104,8 @@ always gives the same circuits.
   size (needs `gcc-avr avr-libc binutils-avr`).
 - `make -C test`: unit tests. `make -C test sim`: the whole sketch on a mock
   Arduboy, with screenshots in `test/shots/`.
-- `make -C test mc && test/mc --bot average`: Monte Carlo bots.
+- `make -C test mc && test/mc --bot average --perks`: Monte Carlo bots, who shop
+  in the garage (`--build engine` and so on).
 - `make -C emulator test`: the real .hex in the Ardens emulator, and a build
   with a bot driving and fighting, to measure the frame rate.
 - `make -C emulator web-test`: a one-file browser player in `build/web/`.

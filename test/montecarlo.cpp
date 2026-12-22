@@ -87,15 +87,15 @@ int main(int argc, char** argv) {
       bool wreck = !kart[0].hull;
       if (wreck) wrecked[n]++; else places[n][race.place - 1]++;
       if (csv) printf("%u,%d,%d,%u,%u\n", seed, n, race.place, race.time, race.bestLap);
-      if (wreck || race.place == KARTS || n == maxRaces) {
+      if (raceLost() || n == maxRaces) {
         reached += n;
         for (int p = 0; p < PERKS; p++) if (perkBits >> p & 1) { perkRuns[p]++; perkRaces[p] += n; }
         levels += run.level[0] + run.level[1] + run.level[2];
         break;
       }
-      // The garage: mend to 60% first, then the build, then what is left.
+      // The garage: mend to 60% (fully before a duel) first, then the build, then what is left.
       scrapTotal += runPay(race.place, race.scrap, kart[0].hull);
-      while (run.hull * 10 < runMaxHull() * 6 && runRepair()) repairs++;
+      while (run.hull * 10 < runMaxHull() * (isDuel(run.race) ? 10 : 6) && runRepair()) repairs++;
       while (build >= 0) {
         int t = build;
         if (t == TREES || !runCost(t)) {               // the lowest tree
@@ -125,9 +125,9 @@ int main(int argc, char** argv) {
   for (int n = 1; n <= maxRaces; n++) {
     int t = wrecked[n];
     for (int p = 0; p < KARTS; p++) t += places[n][p];
-    if (t < runs / 20 || !(n <= 6 || n % 4 == 0)) continue;
+    if (t < runs / 20 || !(n <= 9 || n % 4 < 2)) continue;
     printf("  %4d %5d", n, t);
     for (int p = 0; p < KARTS; p++) printf("  %3.0f%%", 100.0 * places[n][p] / t);
-    printf("  %3.0f%%\n", 100.0 * wrecked[n] / t);
+    printf("  %3.0f%%%s\n", 100.0 * wrecked[n] / t, isDuel(n) ? "  duel" : "");
   }
 }

@@ -54,8 +54,7 @@ average, 80% at the most.
 ![The slice](img/slice.png)
 
 ## The run
-1. Race. The hull carries damage from race to race (from phase 4; until the
-   garage can repair it, every race starts whole).
+1. Race. The hull carries damage from race to race.
 2. Payout in scrap by place, plus scrap picked up on the track and from
    wrecking rivals.
 3. Garage: spend scrap on tree points or on hull repair. They compete for
@@ -95,14 +94,35 @@ places by 7 weapons (28 bytes of flash).
 ## Upgrade trees
 Three trees, each with a trunk (levels 0-9) and a fork at levels 2, 5 and 8.
 Each fork offers two perks and you keep one, so a full build has 9 perks
-out of 18. Saved in 6 bytes. Names and numbers are a first draft for the
-Monte Carlo to correct.
+out of 18. Changed while building: Afterburn became Spike trail (fire behind
+you would never be seen), and the first Arsenal fork picks a pair of favourite
+weapons.
 
 | Tree | Each trunk level | Fork at 2 | Fork at 5 | Fork at 8 |
 |---|---|---|---|---|
-| **Engine** (speed) | Top speed, acceleration | Hot start: boost at the flag / Slipstream: faster close behind a rig | Long burn: boosts last longer / Ram: speed hurts what you hit | Redline: faster on a low hull / Afterburn: boosting leaves fire behind |
+| **Engine** (speed) | Top speed, acceleration | Hot start: boost at the flag / Slipstream: faster close behind a rig | Long burn: boosts last longer / Ram: speed hurts what you hit | Redline: faster on a low hull / Spike trail: boosts drop spikes |
 | **Chassis** (handling) | Grip, turning, a little hull | Dune tyres: less slowed off the road / Quick sparks: drifts charge faster | Roll cage: shorter spin-outs / Spiked rims: sideswipes hurt | Double drift: a second, bigger boost / Skid plate: immune to spikes |
-| **Arsenal** (weapons) | Weapon damage; the preferred weapon comes up more often | Pick the preferred weapon: Harpoon or Hound / Spikes or Fuel drum | Twin: two shots of it / Heavy: bigger blast | Hoarder: hold two items / Scavenger: wrecks drop scrap |
+| **Arsenal** (weapons) | Weapon damage; the preferred weapon comes up more often | Hunter: more harpoons and hounds / Trapper: more spikes and drums | Twin: favourites fire twice / Heavy: they hit harder | Hoarder: hold two items / Scavenger: scrap for every hit |
+
+### What the Monte Carlo settled (average bot, 700 to 1 000 runs)
+| Buys | Last race |
+|---|---|
+| Nothing (before warlords) | 4.0 |
+| Every tree evenly | 5.6 |
+| Engine only | 5.9 |
+| Chassis only | 4.6 |
+| Arsenal only | 4.7 |
+
+- An even build costs 243 scrap in all; the average bot earns 13.5 a race.
+- Arsenal levels were worth nothing until hits also spun rivals for longer: a
+  hit has to win you places, not only hurt.
+- The two perks of each fork end up within about 20% of each other.
+- Rivals gain 1% of speed a race, 2% from race 10, or the expert bot never
+  lost.
+- The first warlord wrecked 57% of the bots with an item every 4 seconds. With
+  one every 8 seconds and 4% less speed the average bot wins 71% of first
+  duels.
+- With all bots: novice race 2.4, average 5.6, expert 22.1.
 
 ## Circuits
 - Each race's circuit comes from the run seed and the race number, so seeds
@@ -159,10 +179,10 @@ starts at 0x250, so all three keep their saves on one Arduboy.
 2. **Drivable slice** (done)**:** one generated circuit, drifting, 3 rivals, laps,
    places. Stop here for a feel check on the Arduboy.
 3. **Weapons and hull** (done)**:** item boxes, the 7 weapons, damage, wrecks.
-4. **The run:** scrap, garage, trees, perks, scaling, suspend save.
-5. **Warlords.**
+4. **The run** (done)**:** scrap, garage, trees, perks, scaling, suspend save.
+5. **Warlords** (done)**.**
 6. **Balance and polish:** full Monte Carlo and dashboard, art, sound, wasteland
    scenery, a real-hardware check.
 
-If flash runs out, the first cuts are Afterburn, Skid plate, the Dust storm
+If flash runs out, the first cuts are Spike trail, Skid plate, the Dust storm
 and the hills on the horizon.

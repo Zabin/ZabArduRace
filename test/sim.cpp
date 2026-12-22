@@ -125,7 +125,7 @@ int main() {
   if (state != ST_RESULT) FAIL("no result screen");
   for (int i = 0; i < 20; i++) frame(0);
   screenshot("result");
-  if (runOver()) FAIL("the bot lost");
+  if (raceLost()) FAIL("the bot lost");
   if (run.race != 2 || run.scrap < 6 || run.hull != kart[0].hull) FAIL("payout: race %d, scrap %d, hull %d", run.race, run.scrap, run.hull);
   press(A_BUTTON);
   if (state != ST_GARAGE) FAIL("no garage");
@@ -170,11 +170,38 @@ int main() {
     if (state != ST_RACE) break;
   }
 
+  // A duel: the warlord alone, with its name, its bar and its own items.
+  run.race = 4;
+  enterRace();
+  for (int i = 0; i < 20; i++) frame(0);
+  screenshot("warlord");
+  while (race.countdown) frame(0);
+  for (int i = 0; i < 400 && state == ST_RACE; i++) {
+    kart[0].hull = PLAYER_HULL;
+    if (i > 60 && i % 90 == 0) {
+      kart[1].x = kart[0].x + cos8(kart[0].ang >> 8) * 14; kart[1].y = kart[0].y + sin8(kart[0].ang >> 8) * 14;
+      kart[1].wp = kart[0].wp; kart[1].spin = 0;
+      frame(driveBot(0)); screenshot("duel");
+      hitKart(1, 3, 0);
+    }
+    frame(driveBot(0));
+    if (kart[2].hull || kart[3].hull) FAIL("others in a duel");
+  }
+  int before = race.scrap;
+  kart[1].spin = 0; hitKart(1, 99, 0);
+  for (int i = 0; i < 25 && state == ST_RACE; i++) frame(0);
+  if (state != ST_RESULT || raceLost() || race.scrap < before + PAY_WARLORD) FAIL("wrecking the warlord: state %d place %d scrap %d", state, race.place, race.scrap);
+  for (int i = 0; i < 20; i++) frame(0);
+  screenshot("beaten");
+  run.race = 5;
+  enterRace();
+  while (race.countdown) frame(0);
+
   // Standing on the brake: last place ends the run.
   for (int i = 1; i < KARTS; i++) kart[i].hull = 200;   // the staging above wrecked some
   f = 0;
   while (state == ST_RACE && ++f < 60000) frame(driveBot(0) | DOWN_BUTTON);
-  if (state != ST_RESULT || !runOver()) FAIL("braking came %d, state %d", race.place, state);
+  if (state != ST_RESULT || !raceLost()) FAIL("braking came %d, state %d", race.place, state);
   for (int i = 0; i < 20; i++) frame(0);
   screenshot("run_over");
   press(A_BUTTON);

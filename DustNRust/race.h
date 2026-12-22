@@ -50,4 +50,8 @@ uint8_t driveBot(uint8_t i);             // the buttons a rival would press
 inline bool racing(const Kart& k) { return k.hull && k.lap <= LAPS; }
 bool offRoad(const Kart& k);
 uint8_t placeOf(uint8_t i);
+inline bool isDuel(uint8_t number) { return !(number % DUEL_EVERY); }
+inline uint8_t warlord(uint8_t number) { return (number / DUEL_EVERY - 1) & 3; }   // which of the four
+uint8_t warHull(uint8_t number);
+bool raceLost();                         // wrecked, last, or beaten by a warlord
 uint8_t driftNeed();                     // frames of drift that earn the player a boost
