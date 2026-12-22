@@ -1,8 +1,7 @@
 // Smoke test for the bundled browser player in headless Chromium.
 //   node emulator/web/test_player.js build/web/dustnrust-emulator.html [shots_dir]
 // Boots the page, waits for the game's title screen, starts a run with the
-// keyboard, skips the intro with the on-screen A button, walks with the
-// arrow keys, and fails on console errors or if the screen doesn't change.
+// keyboard, holds the on-screen A button, steers with the arrow keys, and fails on console errors or if the screen doesn't change.
 const { chromium } = require('playwright');
 const path = require('path');
 
@@ -38,10 +37,10 @@ const path = require('path');
   const title = await snap('web_title');
 
   await page.keyboard.press('a', { delay: 150 }); // START (held long enough for a frame)
-  await page.waitForTimeout(500);               // the intro shows for 1.5 s
+  await page.waitForTimeout(500);               // the countdown
   const intro = await snap('web_intro');
 
-  // The on-screen A button skips the intro.
+  // The on-screen A button, held through the start of the race.
   const btnA = page.locator('.btn[data-k=KeyA]');
   await btnA.dispatchEvent('pointerdown', { pointerId: 1 });
   await page.waitForTimeout(150);
