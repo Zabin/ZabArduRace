@@ -117,6 +117,22 @@ uint8_t trackGenerate(uint16_t seed) {
   return tries;
 }
 
+void wayBeside(uint8_t i, int8_t out, uint16_t& x, uint16_t& y) {
+  const Waypoint a = way[(i - 1) & (WAYPOINTS - 1)], b = way[(i + 1) & (WAYPOINTS - 1)];
+  int8_t dx = b.x - a.x, dy = b.y - a.y;     // along the road, 8 to 50 long
+  uint8_t len = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+  x = wayX(i) - dy * out / len * 100;
+  y = wayY(i) + dx * out / len * 100;
+}
+
+uint16_t wayDist(uint16_t x, uint16_t y, uint8_t i) {
+  int16_t dx = (int16_t)(wayX(i) - x) >> 7, dy = (int16_t)(wayY(i) - y) >> 7;
+  if (dx < 0) dx = -dx;
+  if (dy < 0) dy = -dy;
+  if (dx > 180 || dy > 180) return 65535;
+  return (uint16_t)(dx * dx) + (uint16_t)(dy * dy);
+}
+
 uint8_t wayAngle(uint8_t i) {
   const Waypoint a = way[(i - 1) & (WAYPOINTS - 1)], b = way[(i + 1) & (WAYPOINTS - 1)];
   int8_t dx = b.x - a.x, dy = b.y - a.y;

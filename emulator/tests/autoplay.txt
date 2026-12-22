@@ -1,0 +1,44 @@
+# The game built with a bot at the wheel (AUTOPLAY), using its weapons, so
+# this measures the frame rate and the stack in races with full combat. The
+# load is taken inside each race: making the circuit keeps the CPU busy.
+frames 90
+poke-eeprom 597 0xEF
+poke-eeprom 598 0xBE
+reset
+frames 60
+press DOWN
+press B
+press UP
+press A
+frames 200
+mark
+frames 1300
+shot auto1a
+expect-load 97
+mark
+frames 1300
+shot auto1b
+expect-load 97
+mark
+frames 1300
+shot auto1c
+expect-load 97
+frames 1800
+shot auto1d
+press A
+frames 260
+mark
+frames 1300
+shot auto2a
+expect-load 97
+mark
+frames 1300
+shot auto2b
+expect-load 97
+mark
+frames 1300
+shot auto2c
+expect-load 97
+frames 1800
+shot auto2d
+expect-stack-free 200

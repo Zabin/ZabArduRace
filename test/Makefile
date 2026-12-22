@@ -3,7 +3,7 @@
 #   make -C test sim      the whole sketch on a mock Arduboy, with screenshots
 #   make -C test mc       the Monte Carlo bots (test/mc --help)
 G = ../DustNRust
-LOGIC = $(G)/track.cpp $(G)/race.cpp
+LOGIC = $(G)/track.cpp $(G)/race.cpp $(G)/weapons.cpp
 CXXFLAGS = -std=c++11 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all
 
 run: host_test

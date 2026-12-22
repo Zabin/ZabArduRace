@@ -23,4 +23,7 @@ inline bool roadAt(uint16_t x, uint16_t y) {
 }
 inline uint16_t wayX(uint8_t i) { return (uint16_t)way[i & (WAYPOINTS - 1)].x << 8; }
 inline uint16_t wayY(uint8_t i) { return (uint16_t)way[i & (WAYPOINTS - 1)].y << 8; }
+// A point beside waypoint i, out / 10 cells or so from the middle of the road.
+void wayBeside(uint8_t i, int8_t out, uint16_t& x, uint16_t& y);
+uint16_t wayDist(uint16_t x, uint16_t y, uint8_t i);   // squared, coarse
 uint8_t wayAngle(uint8_t i);             // direction of the road at a waypoint

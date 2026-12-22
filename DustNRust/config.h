@@ -39,9 +39,23 @@
 #define DRIFT_BOOST 26        // frames of boost for it
 #endif
 #ifndef RIVAL_SPEED
-#define RIVAL_SPEED 78        // rivals' top speed, percent of TOP_SPEED; +1 a race
+#define RIVAL_SPEED 82        // rivals' top speed, percent of TOP_SPEED; +1 a race
 #endif
 #define SPEED_CAP 4000        // so a frame's step fits 8 bits (speed / 16 <= 255)
+#ifndef PLAYER_HULL
+#define PLAYER_HULL 10
+#endif
+#ifndef RIVAL_HULL
+#define RIVAL_HULL 6
+#endif
+#define SPIN_GRACE 30         // frames after a spin-out when nothing can hit
+#define SPIN_TIME (SPIN_GRACE + 24)
+#ifndef HARPOON_BEND
+#define HARPOON_BEND 2         // how far a harpoon turns a frame, 256 a circle
+#endif
+#define NITRO_TIME 50
+#define PLATE_TIME 180
+#define STORM_TIME 90
 #ifndef CATCHUP
 #define CATCHUP 1             // 0 turns the rivals' catch-up off
 #endif

@@ -48,13 +48,14 @@ Three cameras were prototyped and timed on the emulated chip
 
 A 30 fps frame is 33.3 ms, so the game runs at 30 fps. The ground is
 sampled 64x40 and doubled across to 128 px. In the game its inner loop is
-assembly, and a whole race frame takes 58-60% of the time on average, 73% at
-the most.
+assembly, and a whole race frame with weapons takes 63-66% of the time on
+average, 80% at the most.
 
 ![The slice](img/slice.png)
 
 ## The run
-1. Race. The hull carries damage from race to race.
+1. Race. The hull carries damage from race to race (from phase 4; until the
+   garage can repair it, every race starts whole).
 2. Payout in scrap by place, plus scrap picked up on the track and from
    wrecking rivals.
 3. Garage: spend scrap on tree points or on hull repair. They compete for
@@ -84,7 +85,11 @@ B fires forward, or drops behind with Down held.
 | Plating | Blocks the next hit, and rams hurt rivals while it lasts |
 | Dust storm | Slows every rig ahead of you; only from the back |
 
-Every hit costs hull and spins the rig out. The odds are a table of 4
+Every hit costs hull and spins the rig out, then nothing can hit it for a
+second. The player has 10 hull and rivals 6. What the Monte Carlo changed:
+straight harpoons hit 13% of the time, so they bend a little (now about 30%),
+and rivals run at 82% speed instead of 78%, which keeps the average bot's run
+as long as before weapons (race 5.5). The odds are a table of 4
 places by 7 weapons (28 bytes of flash).
 
 ## Upgrade trees
@@ -153,7 +158,7 @@ starts at 0x250, so all three keep their saves on one Arduboy.
 1. **Setup** (done)**:** tooling from the earlier games, title, seed entry, save.
 2. **Drivable slice** (done)**:** one generated circuit, drifting, 3 rivals, laps,
    places. Stop here for a feel check on the Arduboy.
-3. **Weapons and hull:** item boxes, the 7 weapons, damage, wrecks.
+3. **Weapons and hull** (done)**:** item boxes, the 7 weapons, damage, wrecks.
 4. **The run:** scrap, garage, trees, perks, scaling, suspend save.
 5. **Warlords.**
 6. **Balance and polish:** full Monte Carlo and dashboard, art, sound, wasteland

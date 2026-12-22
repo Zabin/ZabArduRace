@@ -3,9 +3,10 @@
 //   Left, right  steer (the rig accelerates by itself)
 //   Down         brake
 //   A            hold in a bend to drift; let go for a boost
+//   B (tap)      fire the item held; with down, drop it or fire it backwards
 //   B (hold)     pause and map. A there quits the run.
 #include "text.h"
-#include "race.h"
+#include "weapons.h"
 #include "render.h"
 #include "feedback.h"
 #include "save.h"
@@ -88,18 +89,26 @@ static void updateTitle() {
   }
 }
 
+// Wrecked, or last.
+static bool runOver() { return !kart[0].hull || race.place == KARTS; }
+
 static void updateRace() {
   if (arduboy.pressed(B_BUTTON)) {
     if (++bHeld >= HOLD_PAUSE) {
+      race.bHeld = 255;      // so letting go does not fire
       state = ST_PAUSE;
       return;
     }
   } else {
     bHeld = 0;
   }
-  if (raceUpdate(arduboy.buttonsState()) == RACE_DONE) {
+  uint8_t buttons = arduboy.buttonsState();
+#ifdef AUTOPLAY                // the emulator's load test: a bot drives and fights
+  buttons = driveBot(0) | botFire(0);
+#endif
+  if (raceUpdate(buttons) != RACE_ON) {
     fbReset();
-    fbJingle(race.place < KARTS ? JG_WIN : JG_LOSE);
+    fbJingle(runOver() ? JG_LOSE : JG_WIN);
     timer = 0;
     state = ST_RESULT;
     return;
@@ -120,7 +129,7 @@ static void updatePause() {
 }
 
 static void updateResult() {
-  bool out = race.place == KARTS;
+  bool out = runOver();
   arduboy.setTextSize(2);
   arduboy.setCursor(0, 0);
   if (out) arduboy.print(F("RUN OVER"));
@@ -128,10 +137,13 @@ static void updateResult() {
   arduboy.setTextSize(1);
   arduboy.printAt(0, 22, F("RACE "));
   arduboy.print(race.number);
+  if (out) arduboy.print(kart[0].hull ? F("  CAME LAST") : F("  WRECKED"));
   arduboy.printAt(0, 32, F("TIME "));
   printTime(race.time);
-  arduboy.printAt(0, 42, F("BEST LAP "));
-  printTime(race.bestLap);
+  if (race.bestLap) {
+    arduboy.printAt(0, 42, F("BEST LAP "));
+    printTime(race.bestLap);
+  }
   if (timer < 15) { timer++; return; }    // so a held A does not skip this
   arduboy.printAt(0, 56, out ? F("A TITLE  B SAME SEED") : F("A NEXT RACE"));
   if (arduboy.justPressed(A_BUTTON)) {

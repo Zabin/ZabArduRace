@@ -8,6 +8,7 @@ static BeepPin1 beep;    // speaker pin 1: effects and jingles
 static BeepPin2 beep2;   // speaker pin 2: the low effects
 
 static uint8_t ledFrames, ledR, ledG, ledB;
+static uint8_t flash;     // frames of inverted screen left
 
 // ---------------------------------------------------------------- jingles
 //
@@ -41,6 +42,8 @@ static const uint8_t J_LOSE[] PROGMEM = { 1,
 static const uint8_t* const JINGLES[] PROGMEM = { J_TITLE, J_WIN, J_LOSE };
 static const uint8_t J_LAP[] PROGMEM = { 1, NT(nB3, 0), NT(nE4, 2), END };
 
+static const uint8_t J_ITEM[] PROGMEM = { 1, NT(nE3, 0), NT(nG3, 0), NT(nB3, 0), NT(nE4, 1), END };
+
 static const uint8_t* jingleP;
 static uint8_t jingleLeft, jingleShift;
 
@@ -56,7 +59,9 @@ struct Sfx { uint16_t count; int8_t slide; uint8_t frames, mode; };
 #define WARBLE 2
 #define LOWPIN 4
 #define PRI(p) ((p) << 4)   // a busy pin only takes an effect at least as important
-enum : uint8_t { SFX_BOOST, SFX_ROAR, SFX_CHARGED, SFX_SKID, SFX_BUMP, SFX_COUNT, SFX_GO };
+enum : uint8_t { SFX_BOOST, SFX_ROAR, SFX_CHARGED, SFX_SKID, SFX_BUMP, SFX_COUNT, SFX_GO,
+                 SFX_FIRE, SFX_DROP, SFX_HIT, SFX_HURT, SFX_OOF, SFX_CLANG, SFX_STORM,
+                 SFX_BLAST, SFX_CRACKLE, SFX_WARN };
 static const Sfx SFX[] PROGMEM = {
   { HZ(400), -3, 9, PRI(2) },                   // boost: a rising whine...
   { HZ2(180), 4, 12, NOISE | LOWPIN | PRI(2) }, // ...over a roar
@@ -65,6 +70,16 @@ static const Sfx SFX[] PROGMEM = {
   { HZ2(200), 3, 4, NOISE | LOWPIN | PRI(1) },  // bump: a thud
   { HZ(440), 0, 5, PRI(3) },                    // countdown
   { HZ(880), 0, 14, PRI(3) },                   // the flag
+  { HZ(1200), 2, 6, PRI(2) },                   // fire: a falling twang
+  { HZ2(400), 3, 4, LOWPIN | PRI(1) },          // drop: a clunk
+  { HZ(500), -3, 6, WARBLE | PRI(2) },          // you hit a rival: a rising bray
+  { HZ(400), 3, 10, WARBLE | PRI(3) },          // hurt: a falling wail...
+  { HZ2(160), 3, 7, NOISE | LOWPIN | PRI(3) },  // ...and a crunch
+  { HZ(1100), 6, 9, WARBLE | PRI(3) },          // plating: a ringing clang
+  { HZ2(500), 5, 26, NOISE | LOWPIN | PRI(2) }, // storm: a long hiss
+  { HZ2(200), 4, 18, NOISE | LOWPIN | PRI(3) }, // blast: a roar...
+  { HZ(900), 3, 8, NOISE | PRI(2) },            // ...and its crackle
+  { HZ(1500), 0, 2, PRI(1) },                   // warning: a pip
 };
 struct Chan { uint16_t count; int8_t slide; uint8_t left, mode; };
 static Chan chan[2];   // speaker pins 1 and 2
@@ -119,7 +134,8 @@ static void led(uint8_t r, uint8_t g, uint8_t b, uint8_t frames) {
 void fbBegin() { beep.begin(); beep2.begin(); }
 
 void fbReset() {
-  ledFrames = 0;
+  ledFrames = flash = 0;
+  arduboy.invert(false);
   jingleP = 0;
   chan[0].left = chan[1].left = 0;
   beep.noTone();
@@ -136,6 +152,15 @@ void fbCount(bool go) {
   if (go) { led(0, 255, 0, 12); sfx(SFX_GO); }
   else { led(255, 0, 0, 6); sfx(SFX_COUNT); }
 }
+void fbItem() { jingleStart(J_ITEM); }
+void fbFire(bool drop) { sfx(drop ? SFX_DROP : SFX_FIRE); }
+void fbHit() { led(255, 200, 0, 8); sfx(SFX_HIT); }
+void fbHurt() { led(255, 0, 0, 14); sfx(SFX_HURT); sfx(SFX_OOF); }
+void fbClang() { led(0, 0, 255, 8); sfx(SFX_CLANG); }
+void fbPlate() { fbClang(); }
+void fbStorm() { sfx(SFX_STORM); }
+void fbBlast() { flash = 2; led(255, 96, 0, 8); sfx(SFX_BLAST); sfx(SFX_CRACKLE); }
+void fbWarn() { sfx(SFX_WARN); }
 void fbJingle(uint8_t j) { jingleStart((const uint8_t*)pgm_read_ptr(&JINGLES[j])); }
 
 void fbToggleSound() {
@@ -166,6 +191,7 @@ void fbFrame() {
   if (uint16_t e = chanStep(chan[1])) if (on) beep2.tone(e > 1023 ? 1023 : e, 2);
 
 
+  if (flash) arduboy.invert(--flash);
   if (ledFrames) ledFrames--;
   if (ledFrames) arduboy.setRGBled(ledR, ledG, ledB); else arduboy.setRGBled(0, 0, 0);
 }

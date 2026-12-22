@@ -101,7 +101,13 @@ int main() {
   bool paused = false;
   while (state == ST_RACE) {               // the rivals' driver at the wheel
     uint8_t b = driveBot(0);
-    frame(b);
+    static bool tap;
+    uint8_t use = tap ? 0 : botFire(0);
+    tap = use;
+    frame(b | use);
+    if (kart[0].spin == SPIN_TIME - 10) screenshot("spin");
+    if (kart[0].slow == 60) screenshot("storm");
+    if (kart[0].plate == 100) screenshot("plating");
     if (kart[0].drift) drifts++;
     if (f % 150 == 60) screenshot("race");
     if (kart[0].drift && kart[0].charge == DRIFT_CHARGE + 1) screenshot("drift");
@@ -119,14 +125,32 @@ int main() {
   if (state != ST_RESULT) FAIL("no result screen");
   for (int i = 0; i < 20; i++) frame(0);
   screenshot("result");
-  if (race.place == KARTS) FAIL("the bot came last");
+  if (runOver()) FAIL("the bot lost");
   press(A_BUTTON);
   if (state != ST_RACE || race.number != 2 || save.best != 2) FAIL("no second race");
 
+  // Every weapon, staged for the screenshots.
+  while (race.countdown) frame(0);
+  for (int i = 0; i < 200; i++) frame(driveBot(0));
+  for (uint8_t w = W_HARPOON; w < W_COUNT; w++) {
+    weaponsReset();
+    for (int i = 0; i < 10; i++) frame(driveBot(0));
+    kart[1].x = kart[0].x + cos8(kart[0].ang >> 8) * 18; kart[1].y = kart[0].y + sin8(kart[0].ang >> 8) * 18;
+    kart[0].spin = kart[1].spin = 0; kart[1].hull = RIVAL_HULL; kart[0].hull = PLAYER_HULL;
+    kart[0].item = w; kart[0].roll = 0;
+    screenshot("armed");
+    frame(B_BUTTON); frame(0);
+    if (kart[0].item == w) FAIL("a tap of B did not use weapon %d", w);
+    for (int i = 0; i < 4; i++) frame(driveBot(0));
+    screenshot("used");
+    if (state != ST_RACE) break;
+  }
+
   // Standing on the brake: last place ends the run.
+  for (int i = 1; i < KARTS; i++) kart[i].hull = 200;   // the staging above wrecked some
   f = 0;
   while (state == ST_RACE && ++f < 60000) frame(driveBot(0) | DOWN_BUTTON);
-  if (state != ST_RESULT || race.place != KARTS) FAIL("braking came %d, state %d", race.place, state);
+  if (state != ST_RESULT || !runOver()) FAIL("braking came %d, state %d", race.place, state);
   for (int i = 0; i < 20; i++) frame(0);
   screenshot("run_over");
   press(A_BUTTON);

@@ -1,6 +1,7 @@
 #include "text.h"
-#include "race.h"
+#include "weapons.h"
 #include "render.h"
+#include "feedback.h"
 #include "sprites.h"
 #include "logo.h"
 
@@ -17,28 +18,47 @@ static int8_t camS, camC;
 
 // ---------------------------------------------------------------- sprites
 
+// One column of up to 16 rows, its top at (x, y), black between its top and
+// bottom lit pixels.
+static void column(int16_t x, int8_t y, uint16_t bits) {
+  if (x < 0 || x > 127 || !bits) return;
+  uint16_t up = bits, down = bits;         // smear both ways; both = inside
+  for (uint8_t k = 8; k; k >>= 1) { up |= up >> k; down |= down << k; }
+  uint32_t lit = (uint32_t)bits << (y & 7), mask = (uint32_t)(up & down) << (y & 7);
+  uint8_t* p = arduboy.getBuffer() + ((y >> 3) << 7) + x;
+  for (uint8_t page = y >> 3; page < 8 && mask; page++, p += 128) {
+    *p = (*p & ~(uint8_t)mask) | (uint8_t)lit;
+    lit >>= 8;
+    mask >>= 8;
+  }
+}
+
 // Draws a sprite (width, pages, columns) with its bottom centre at (x, y).
-// Each column is black between its top and bottom lit pixels.
 static void blit(int16_t x, int8_t y, const uint8_t* s, bool flip) {
   uint8_t w = pgm_read_byte(s), pages = pgm_read_byte(s + 1);
   s += 2;
   x -= w >> 1;
   y -= pages << 3;
   for (uint8_t i = 0; i < w; i++, x++) {
-    if (x < 0 || x > 127) continue;
     uint8_t c = flip ? w - 1 - i : i;
     uint16_t bits = pgm_read_byte(s + c);
     if (pages > 1) bits |= (uint16_t)pgm_read_byte(s + w + c) << 8;
-    if (!bits) continue;
-    uint16_t up = bits, down = bits;       // smear both ways; both = inside
-    for (uint8_t k = 8; k; k >>= 1) { up |= up >> k; down |= down << k; }
-    uint32_t lit = (uint32_t)bits << (y & 7), mask = (uint32_t)(up & down) << (y & 7);
-    uint8_t* p = arduboy.getBuffer() + ((y >> 3) << 7) + x;
-    for (uint8_t page = y >> 3; page < 8 && mask; page++, p += 128) {
-      *p = (*p & ~(uint8_t)mask) | (uint8_t)lit;
-      lit >>= 8;
-      mask >>= 8;
-    }
+    column(x, y, bits);
+  }
+}
+
+// An 8x8 icon, bottom centre at (x, y); big doubles it.
+static void icon(int16_t x, int8_t y, uint8_t i, bool big) {
+  const uint8_t* s = ICONS + i * 8;
+  x -= big ? 8 : 4;
+  y -= big ? 16 : 8;
+  for (uint8_t c = 0; c < 8; c++) {
+    uint8_t v = pgm_read_byte(s + c);
+    if (!big) { column(x++, y, v); continue; }
+    uint16_t two = 0;
+    for (uint8_t b = 0x80; b; b >>= 1) { two <<= 2; if (v & b) two |= 3; }
+    column(x++, y, two);
+    column(x++, y, two);
   }
 }
 
@@ -179,8 +199,10 @@ static void drawHorizon(uint8_t dir) {
 
 // ---------------------------------------------------------------- things
 
-struct Thing { uint16_t f; uint8_t x; uint8_t kind; };   // kind: rig 0, totem 1, gate post 2
-#define MAX_THINGS 14
+// kind: a rig (0 to 3), or one of these. Icons go up from T_ICON.
+enum : uint8_t { T_TOTEM = 4, T_POST, T_ICON };
+struct Thing { uint16_t f; uint8_t x; uint8_t kind; };
+#define MAX_THINGS 18
 static Thing thing[MAX_THINGS];
 static uint8_t things;
 
@@ -196,6 +218,22 @@ static void addThing(uint16_t x, uint16_t y, uint8_t kind) {
   t.f = f; t.x = sx; t.kind = kind;
 }
 
+// A rig close up: leaning, spinning out, plated.
+static void drawRig(int16_t x, uint8_t y, const Kart& k, int8_t lean) {
+  const uint8_t* s = lean ? SPR_RIG_TURN : SPR_RIG;
+  bool flip = lean < 0;
+  if (k.spin > SPIN_GRACE) {
+    uint8_t p = k.spin >> 2;
+    if (p & 1) { s = SPR_RIG_SIDE; flip = p & 2; }
+  }
+  blit(x, y, s, flip);
+  if (k.plate > 40 || (k.plate & 4)) {      // blinks when it runs out
+    arduboy.fillRect(x - 15, y - 14, 2, 13, 1);
+    arduboy.fillRect(x + 13, y - 14, 2, 13, 1);
+    arduboy.fillRect(x - 12, y - 18, 24, 2, 1);
+  }
+}
+
 static void drawThings() {
   while (things) {                      // farthest first
     uint8_t far = 0;
@@ -204,8 +242,14 @@ static void drawThings() {
     thing[far] = thing[--things];
     uint8_t y = HORIZON + DEPTH / t.f - 3;    // the ground row it stands on
     if (y > 64) y = 64;
-    if (t.kind == 0) blit(t.x, y, t.f < 2600 ? SPR_RIG : t.f < 5200 ? SPR_RIG_M : SPR_RIG_S, false);
-    else if (t.kind == 1) blit(t.x, y, t.f < 5200 ? SPR_TOTEM : SPR_TOTEM_S, false);
+    if (t.kind < KARTS) {
+      const Kart& k = kart[t.kind];
+      if (k.spin && k.spin <= SPIN_GRACE && (k.spin & 2)) continue;   // blinks
+      if (t.f < 2600) drawRig(t.x, y, k, 0);
+      else blit(t.x, y, t.f < 5200 ? SPR_RIG_M : SPR_RIG_S, false);
+    }
+    else if (t.kind >= T_ICON) icon(t.x, y, t.kind - T_ICON, t.f < 3400);
+    else if (t.kind == T_TOTEM) blit(t.x, y, t.f < 5200 ? SPR_TOTEM : SPR_TOTEM_S, false);
     else {                              // the start gate's posts
       uint8_t h = 45000u / t.f + 3;
       if (h > y) h = y;
@@ -215,12 +259,10 @@ static void drawThings() {
   }
 }
 
-// Something beside the road at waypoint i, this far from the middle.
 static void addBeside(uint8_t i, int8_t out, uint8_t kind) {
-  const Waypoint a = way[(i - 1) & (WAYPOINTS - 1)], b = way[(i + 1) & (WAYPOINTS - 1)];
-  int8_t dx = b.x - a.x, dy = b.y - a.y;     // along the road, 12 to 40 long
-  uint8_t len = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
-  addThing(wayX(i) - dy * out / len * 100, wayY(i) + dx * out / len * 100, kind);
+  uint16_t x, y;
+  wayBeside(i, out, x, y);
+  addThing(x, y, kind);
 }
 
 // ---------------------------------------------------------------- HUD
@@ -247,6 +289,20 @@ void printHex4(uint16_t v) {
 static void drawHud() {
   arduboy.setCursor(0, 0);
   printPlace(race.place);
+  const Kart& me = kart[0];
+  // Hull: a bar, 2 px a point.
+  arduboy.fillRect(0, 9, PLAYER_HULL * 2 + 2, 5, 1);
+  arduboy.fillRect(1 + me.hull * 2, 10, (PLAYER_HULL - me.hull) * 2, 3, 0);
+  if (me.item) {
+    arduboy.fillRect(57, 0, 14, 12, 1);
+    arduboy.fillRect(58, 1, 12, 10, 0);
+    uint8_t w = me.roll ? (arduboy.frameCount >> 1) % (W_COUNT - 1) : me.item - 1;
+    icon(64, 10, w, false);
+  }
+  if (race.warn && (race.warn & 2)) {       // something is coming from behind
+    arduboy.printAt(40, 54, F("!"));
+    arduboy.printAt(83, 54, F("!"));
+  }
   arduboy.setCursor(98, 0);
   arduboy.print('L');
   uint8_t lap = kart[0].lap;
@@ -264,7 +320,7 @@ static void drawHud() {
   } else if (offRoad(kart[0]) && (arduboy.frameCount & 8)) {
     // Lost in the sand: the way a rival would steer from here.
     uint8_t b = driveBot(0);
-    arduboy.printAt(58, 4, b & BTN_LEFT ? F("<<") : b & BTN_RIGHT ? F(">>") : F("GO"));
+    arduboy.printAt(58, 14, b & BTN_LEFT ? F("<<") : b & BTN_RIGHT ? F(">>") : F("GO"));
   }
 }
 
@@ -284,12 +340,19 @@ void drawRace() {
   drawGround();
 
   things = 0;
-  for (uint8_t i = 1; i < KARTS; i++) addThing(kart[i].x, kart[i].y, 0);
-  addBeside(0, 30, 2);
-  addBeside(0, -30, 2);
+  for (uint8_t i = 1; i < KARTS; i++) if (racing(kart[i])) addThing(kart[i].x, kart[i].y, i);
+  for (uint8_t i = 0; i < SHOTS; i++) if (shot[i].type) addThing(shot[i].x, shot[i].y, T_ICON + shot[i].type - 1);
+  for (uint8_t i = 0; i < BOXES; i++) {
+    if (boxTimer[i]) continue;
+    uint16_t x, y;
+    boxAt(i, x, y);
+    addThing(x, y, T_ICON + W_COUNT);
+  }
+  addBeside(0, 30, T_POST);
+  addBeside(0, -30, T_POST);
   for (uint8_t k = 0; k < 12; k++) {      // totems on the outside of bends
     uint8_t i = me.wp + k;
-    if (!(i & 3) && (i & (WAYPOINTS - 1))) addBeside(i, i & 4 ? 44 : -44, 1);
+    if (!(i & 3) && (i & (WAYPOINTS - 1))) addBeside(i, i & 4 ? 44 : -44, T_TOTEM);
   }
   drawThings();
 
@@ -301,11 +364,16 @@ void drawRace() {
     blit(64 - s, 64, SPR_SPARK, false);
     if (me.charge >= DRIFT_CHARGE) blit(64 + s, 64, SPR_SPARK, true);
   }
-  blit(64 + slide, y, lean ? SPR_RIG_TURN : SPR_RIG, lean < 0);
+  if (!me.spin || me.spin > SPIN_GRACE || (me.spin & 2)) drawRig(64 + slide, y, me, lean);
   if (me.boost && (arduboy.frameCount & 1)) {   // flames from the stacks
     arduboy.fillRect(55 + slide, y - 17, 3, 4, 1);
     arduboy.fillRect(70 + slide, y - 17, 3, 4, 1);
   }
+  if (me.slow)                              // flying dust
+    for (uint8_t i = 0; i < 40; i++) {
+      uint16_t r = fxRand();
+      arduboy.fillRect(r & 127, 14 + ((r >> 8) % 48), 3, 1, 1);
+    }
   drawHud();
 }
 
@@ -314,6 +382,7 @@ void drawMap() {
     for (uint8_t x = 0; x < 64; x++)
       if (roadMap[(uint16_t)y << 3 | x >> 3] & BIT[x & 7]) arduboy.drawPixel(x, y, 1);
   for (uint8_t i = KARTS; i--;) {
+    if (!racing(kart[i])) continue;
     uint8_t x = kart[i].x >> 10, y = kart[i].y >> 10;
     arduboy.fillRect(x - 1, y - 1, 3, 3, 0);
     if (i || (arduboy.frameCount & 8)) arduboy.drawPixel(x, y, 1);

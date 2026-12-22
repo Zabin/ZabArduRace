@@ -14,6 +14,11 @@ struct Kart {
   uint8_t lap;            // 0 on the grid, 1 from the first crossing of the line
   int8_t lane;            // rivals: the line they drive, units of 1/16 cell
   uint8_t top;            // top speed, percent of TOP_SPEED
+  uint8_t hull;           // 0 = wrecked, out of the race
+  uint8_t item, roll;     // the Weapon held; frames until the reel stops
+  uint8_t held;           // rivals: how long they have held it
+  uint8_t spin;           // over SPIN_GRACE: spinning out; then safe for a while
+  uint8_t plate, slow;    // frames left of plating, of a dust storm
 };
 
 struct Race {
@@ -23,14 +28,20 @@ struct Race {
   uint8_t place;          // the player's place, 1 to KARTS
   uint16_t time;          // frames since the flag
   uint16_t lapStart, bestLap;
+  uint8_t bHeld;          // B fires when let go before it counts as a pause
+  bool bDown;             // down was pressed with it: drop it or fire back
+  uint8_t warn;           // frames left of the warning about a shot from behind
 };
 
 extern Race race;
 extern Kart kart[KARTS];
 
-enum RaceResult : uint8_t { RACE_ON, RACE_DONE };
+enum RaceResult : uint8_t { RACE_ON, RACE_DONE, RACE_WRECKED };
 
 void raceStart(uint16_t runSeed, uint8_t number);
 uint8_t raceUpdate(uint8_t buttons);     // one frame; buttons drive kart 0
 uint8_t driveBot(uint8_t i);             // the buttons a rival would press
+// Still on the track: not wrecked and not home yet.
+inline bool racing(const Kart& k) { return k.hull && k.lap <= LAPS; }
 bool offRoad(const Kart& k);
+uint8_t placeOf(uint8_t i);

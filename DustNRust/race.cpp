@@ -1,4 +1,4 @@
-#include "race.h"
+#include "weapons.h"
 #include "feedback.h"
 #include <string.h>
 
@@ -10,6 +10,12 @@ bool offRoad(const Kart& k) { return !roadAt(k.x, k.y); }
 // ---------------------------------------------------------------- driving
 
 static void drive(Kart& k, uint8_t b, bool player) {
+  if (k.plate) k.plate--;
+  if (k.slow) k.slow--;
+  if (k.roll) k.roll--;
+  bool spinning = k.spin > SPIN_GRACE;
+  if (k.spin) k.spin--;
+  if (spinning) b = 0;
   int8_t want = 0;
   if (b & BTN_LEFT) want = -16;
   if (b & BTN_RIGHT) want += 16;
@@ -50,6 +56,8 @@ static void drive(Kart& k, uint8_t b, bool player) {
   if (k.boost) { k.boost--; top += BOOST_SPEED; }
   else if (rough) top >>= 1;
   if (b & BTN_DOWN) top = TOP_SPEED / 4;
+  if (k.slow) top -= top >> 2;
+  if (spinning) top = 0;
   if (top > SPEED_CAP) top = SPEED_CAP;
   if (k.speed < top) {
     k.speed += k.boost ? 160 : 24 + ((top - k.speed) >> 5);
@@ -64,7 +72,8 @@ static void drive(Kart& k, uint8_t b, bool player) {
 }
 
 // Rigs that touch are pushed apart, and the one behind loses speed.
-static void bump(Kart& a, Kart& b, bool player) {
+static void bump(uint8_t i, uint8_t j) {
+  Kart &a = kart[i], &b = kart[j];
   int16_t dx = b.x - a.x, dy = b.y - a.y;
   if (dx > 400 || dx < -400 || dy > 400 || dy < -400) return;
   int16_t px = dx >> 3, py = dy >> 3;
@@ -74,41 +83,40 @@ static void bump(Kart& a, Kart& b, bool player) {
   uint8_t dir = a.mov >> 8;
   Kart& behind = (int32_t)dx * cos8(dir) + (int32_t)dy * sin8(dir) > 0 ? a : b;
   behind.speed -= behind.speed >> 4;
-  if (player) fbBump();
+  if (!i) fbBump();
+  // Plating makes a ram hurt.
+  bool pa = a.plate, pb = b.plate;
+  if (pa && !pb) { STAT(statHits[W_PLATING]++); hitKart(j, 1, i); }
+  if (pb && !pa) { STAT(statHits[W_PLATING]++); hitKart(i, 1, j); }
 }
 
 // ---------------------------------------------------------------- progress
 
-static uint16_t wayDist(const Kart& k, uint8_t i) {   // squared, coarse
-  int16_t dx = (int16_t)(wayX(i) - k.x) >> 7, dy = (int16_t)(wayY(i) - k.y) >> 7;
-  if (dx < 0) dx = -dx;
-  if (dy < 0) dy = -dy;
-  if (dx > 180 || dy > 180) return 65535;
-  return (uint16_t)(dx * dx) + (uint16_t)(dy * dy);
-}
-
 // Moves on to the next waypoints once they are nearer. Only a few ahead
 // count, so cutting across the middle of the circuit gains nothing.
 static void progress(Kart& k) {
-  uint16_t best = wayDist(k, k.wp);
+  uint16_t best = wayDist(k.x, k.y, k.wp);
   uint8_t to = 0;
   for (uint8_t i = 1; i <= 3; i++) {
-    uint16_t d = wayDist(k, k.wp + i);
+    uint16_t d = wayDist(k.x, k.y, k.wp + i);
     if (d < best) { best = d; to = i; }
   }
   k.wp += to;
   if (k.wp >= WAYPOINTS) { k.wp -= WAYPOINTS; k.lap++; }
 }
 
-static uint16_t distance(const Kart& k) { return (uint16_t)k.lap * WAYPOINTS + k.wp; }
+static uint16_t toNext(const Kart& k) { return wayDist(k.x, k.y, k.wp + 1); }
 
-static uint8_t placeOf(uint8_t me) {
+// Wrecks come last.
+static uint16_t distance(const Kart& k) { return k.hull ? (uint16_t)k.lap * WAYPOINTS + k.wp : 0; }
+
+uint8_t placeOf(uint8_t me) {
   uint8_t p = 1;
   uint16_t mine = distance(kart[me]);
   for (uint8_t i = 0; i < KARTS; i++) {
     if (i == me) continue;
     uint16_t d = distance(kart[i]);
-    if (d > mine || (d == mine && wayDist(kart[i], kart[i].wp + 1) < wayDist(kart[me], kart[me].wp + 1))) p++;
+    if (d > mine || (d == mine && toNext(kart[i]) < toNext(kart[me]))) p++;
   }
   return p;
 }
@@ -161,6 +169,7 @@ void raceStart(uint16_t runSeed, uint8_t number) {
   race.countdown = COUNTDOWN;
   race.place = KARTS;
   trackGenerate(raceSeed(runSeed, number));
+  weaponsReset();
   for (uint8_t i = 0; i < KARTS; i++) {
     Kart& k = kart[i];
     // The grid: two by two before the line, the player at the back.
@@ -172,6 +181,7 @@ void raceStart(uint16_t runSeed, uint8_t number) {
     k.y = wayY(k.wp) + cos8(a) * across;
     k.ang = k.mov = (uint16_t)a << 8;
     k.top = 100;
+    k.hull = i ? RIVAL_HULL : PLAYER_HULL;
     k.lane = (int8_t)rngRange(33) - 16;
   }
 }
@@ -183,14 +193,36 @@ uint8_t raceUpdate(uint8_t buttons) {
     return RACE_ON;
   }
   race.time++;
-  uint8_t lap = kart[0].lap;
+  uint8_t lap = kart[0].lap, running = 0;
+
+  // B fires when it is let go, so that holding it can mean pause.
+  if (buttons & BTN_B) {
+    if (race.bHeld < 255) race.bHeld++;
+    if (buttons & BTN_DOWN) race.bDown = true;
+  } else {
+    if (race.bHeld && race.bHeld < HOLD_PAUSE) useItem(0, race.bDown);
+    race.bDown = false;
+    race.bHeld = 0;
+  }
   for (uint8_t i = 0; i < KARTS; i++) {
-    if (i) setPace(i);
-    drive(kart[i], i ? driveBot(i) : buttons, !i);
+    Kart& k = kart[i];
+    if (!racing(k)) continue;
+    if (i) {
+      setPace(i);
+      running++;
+      uint8_t f = botFire(i);
+      if (f) useItem(i, f & BTN_DOWN);
+    }
+    drive(k, i ? driveBot(i) : buttons, !i);
   }
   for (uint8_t i = 0; i < KARTS; i++)
-    for (uint8_t j = i + 1; j < KARTS; j++) bump(kart[i], kart[j], !i);
-  for (uint8_t i = 0; i < KARTS; i++) progress(kart[i]);
+    for (uint8_t j = i + 1; j < KARTS; j++)
+      if (racing(kart[i]) && racing(kart[j])) bump(i, j);
+  weaponsUpdate();
+  for (uint8_t i = 0; i < KARTS; i++) if (racing(kart[i])) progress(kart[i]);
+  if (race.warn) race.warn--;
+  if (!(race.time & 7) && shotComing()) { race.warn = 9; fbWarn(); }
+  if (!kart[0].hull) return RACE_WRECKED;
   race.place = placeOf(0);
   if (kart[0].lap != lap) {
     if (lap) {
@@ -201,5 +233,6 @@ uint8_t raceUpdate(uint8_t buttons) {
     if (kart[0].lap > LAPS) return RACE_DONE;
     if (lap) fbLap();
   }
-  return RACE_ON;
+  // Everyone else is home or wrecked, so the places are settled.
+  return running ? RACE_ON : RACE_DONE;
 }

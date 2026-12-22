@@ -34,22 +34,31 @@ $(BIN): runner/ardurun.cpp $(CORELIB)
 
 # --- programs under test ---
 HEX_GAME  := $(ROOT)/build/DustNRust/DustNRust.hex
+HEX_AUTO  := $(ROOT)/build/DustNRustAuto/DustNRustAuto.hex
 HEX_HELLO := $(ROOT)/build/HelloWorld/HelloWorld.hex
 HEX_BTN   := $(ROOT)/build/Buttons/Buttons.hex
 
 $(HEX_GAME): $(wildcard $(ROOT)/DustNRust/*)
 	DEPS=$(DEPS) $(ROOT)/tools/build_hex.sh $(ROOT)/DustNRust > /dev/null
+# The same sketch with a bot at the wheel, from a copy with AUTOPLAY defined.
+$(HEX_AUTO): $(wildcard $(ROOT)/DustNRust/*)
+	mkdir -p $(ROOT)/build/src/DustNRustAuto
+	cp $(ROOT)/DustNRust/*.h $(ROOT)/DustNRust/*.cpp $(ROOT)/build/src/DustNRustAuto/
+	(echo '#define AUTOPLAY'; cat $(ROOT)/DustNRust/DustNRust.ino) > $(ROOT)/build/src/DustNRustAuto/DustNRustAuto.ino
+	DEPS=$(DEPS) $(ROOT)/tools/build_hex.sh $(ROOT)/build/src/DustNRustAuto > /dev/null
 $(HEX_HELLO):
 	DEPS=$(DEPS) $(ROOT)/tools/build_hex.sh $(DEPS)/Arduboy2/examples/HelloWorld > /dev/null
 $(HEX_BTN):
 	DEPS=$(DEPS) $(ROOT)/tools/build_hex.sh $(DEPS)/Arduboy2/examples/Buttons > /dev/null
 
-test: $(BIN) $(HEX_GAME) $(HEX_HELLO) $(HEX_BTN)
+test: $(BIN) $(HEX_GAME) $(HEX_AUTO) $(HEX_HELLO) $(HEX_BTN)
 	mkdir -p $(SHOTS)
 	$(BIN) $(HEX_HELLO) --script tests/helloworld.txt --shots $(SHOTS)
 	$(BIN) $(HEX_BTN) --script tests/buttons.txt --shots $(SHOTS)
 	$(BIN) $(HEX_GAME) --script tests/dustnrust.txt --shots $(SHOTS) \
 	  --data-end $$($(ROOT)/tools/data_end.sh $(ROOT)/build/DustNRust/DustNRust.elf)
+	$(BIN) $(HEX_AUTO) --script tests/autoplay.txt --shots $(SHOTS) \
+	  --data-end $$($(ROOT)/tools/data_end.sh $(ROOT)/build/DustNRustAuto/DustNRustAuto.elf)
 
 WEB := $(ROOT)/build/web/dustnrust-emulator.html
 

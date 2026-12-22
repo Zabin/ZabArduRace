@@ -9,6 +9,15 @@ void fbSkid();             // tyres, every few frames of a drift
 void fbBump();             // two rigs touch
 void fbLap();              // a new lap
 void fbCount(bool go);     // countdown beep; go = the flag
+void fbItem();             // an item box: the reel spins
+void fbFire(bool drop);    // someone near fires or drops something
+void fbHit();              // the player's weapon hit a rival
+void fbHurt();             // the player is hit
+void fbClang();            // the player's plating took a hit
+void fbPlate();            // plating goes on
+void fbStorm();
+void fbBlast();            // an explosion near the player: a flash
+void fbWarn();             // something is coming from behind
 enum Jingle : uint8_t { JG_TITLE, JG_WIN, JG_LOSE };
 void fbJingle(uint8_t j);
 

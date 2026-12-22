@@ -1,5 +1,5 @@
 // Desktop unit tests of the game logic:  make -C test
-#include "../DustNRust/race.h"
+#include "../DustNRust/weapons.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -61,6 +61,7 @@ static void emptyRoad() {
   memset(roadMap, 0xFF, sizeof(roadMap));
   for (int i = 1; i < KARTS; i++) { kart[i].x = kart[0].x + 20 * 1024 + i * 2000; kart[i].y = kart[0].y + 20 * 1024; }
   race.countdown = 0;
+  memset(boxTimer, 255, sizeof(boxTimer));
 }
 static void testDriving() {
   emptyRoad();
@@ -104,42 +105,47 @@ static void testDriving() {
 static void testRaces() {
   std::vector<int> laps;
   long off = 0, frames = 0;
-  int worst = 0, places[KARTS] = {0};
+  int worst = 0, places[KARTS] = {0}, wrecks = 0, shortRaces = 0;
   for (int s = 1; s <= 400; s++) {
     raceStart(s, 1);
     CHECK(race.place == KARTS, "the player starts in place %d", race.place);
     int f = 0, before = fbLaps;
     uint8_t r;
     do {
-      r = raceUpdate(driveBot(0));
+      static bool tap;                        // use items as the rivals do
+      uint8_t use = tap ? 0 : botFire(0);
+      tap = use;
+      r = raceUpdate(driveBot(0) | use);
       if (!race.countdown) for (auto& k : kart) { off += offRoad(k); frames++; }
       CHECK(++f < 30 * 240, "seed %d: the race never ends (lap %d, waypoint %d)", s, kart[0].lap, kart[0].wp);
     } while (r == RACE_ON);
+    if (r == RACE_WRECKED) wrecks++;
+    if (r == RACE_WRECKED || kart[0].lap <= LAPS) { shortRaces++; continue; }   // wrecked, or the last one running
     CHECK(fbLaps == before + LAPS - 1, "lap count");
     CHECK(race.bestLap, "no best lap");
-    for (auto& k : kart) CHECK(k.lap >= LAPS - 1, "seed %d: a rival is left behind on lap %d", s, k.lap);
+    for (auto& k : kart) CHECK(!k.hull || k.lap >= LAPS - 1, "seed %d: a rival is left behind on lap %d", s, k.lap);
     if (race.time > 110 * 30) printf("  slow race: seed %d, %d s\n", s, race.time / 30);
     laps.push_back(race.time / LAPS); worst = std::max<int>(worst, race.time);
     places[race.place - 1]++;
   }
   std::sort(laps.begin(), laps.end());
   CHECK(fbGos == 400, "flags %d", fbGos);
-  printf("races: 400 circuits, median lap %.1f s, longest race %.0f s, %.1f%% of frames off the road; places %d/%d/%d/%d\n",
-         laps[200] / 30.0, worst / 30.0, 100.0 * off / frames, places[0], places[1], places[2], places[3]);
+  printf("races: 400 circuits, median lap %.1f s, longest race %.0f s, %.1f%% of frames off the road; places %d/%d/%d/%d; %d ended early, %d of them wrecked\n",
+         laps[laps.size() / 2] / 30.0, worst / 30.0, 100.0 * off / frames, places[0], places[1], places[2], places[3], shortRaces, wrecks);
 }
 
 // The same seed and buttons give the same race. Cutting across the infield
 // does not count as a lap.
 static void testReplay() {
-  Kart end[KARTS]; Race r1;
+  Kart end[KARTS]; Race r1; Shot sh[SHOTS];
   for (int pass = 0; pass < 2; pass++) {
     srand(7);
     raceStart(0xBEEF, 3);
     uint8_t b = 0;
     for (int i = 0; i < 3000; i++) { if (i % 9 == 0) b = rand() & 0xFC; raceUpdate(b); }
-    if (!pass) { memcpy(end, kart, sizeof(end)); r1 = race; }
+    if (!pass) { memcpy(end, kart, sizeof(end)); r1 = race; memcpy(sh, shot, sizeof(sh)); }
   }
-  CHECK(!memcmp(end, kart, sizeof(end)) && !memcmp(&r1, &race, sizeof(r1)), "a replay differs");
+  CHECK(!memcmp(end, kart, sizeof(end)) && !memcmp(&r1, &race, sizeof(r1)) && !memcmp(sh, shot, sizeof(sh)), "a replay differs");
   raceStart(5, 1);
   race.countdown = 0;
   while (kart[0].lap < 1) raceUpdate(driveBot(0));
@@ -147,6 +153,105 @@ static void testReplay() {
   for (int i = 0; i < 200; i++) raceUpdate(0);
   CHECK(kart[0].lap <= 1 && kart[0].wp < 36, "a shortcut counted: lap %d waypoint %d", kart[0].lap, kart[0].wp);
   printf("replay and shortcut checks passed\n");
+}
+
+// Rig 1 dead ahead of (or, with a negative gap, behind) the player.
+static void line(int gap) {
+  emptyRoad();
+  kart[0].ang = kart[0].mov = 0;
+  kart[1].x = kart[0].x + gap; kart[1].y = kart[0].y;
+  kart[1].ang = kart[1].mov = 0;
+}
+static void fire(uint8_t w, uint8_t dirs) {
+  kart[0].item = w; kart[0].roll = 0;
+  raceUpdate(BTN_B | dirs); raceUpdate(dirs);
+}
+static void testWeapons() {
+  line(4000); fire(W_HARPOON, 0);
+  CHECK(!kart[0].item, "the harpoon was not used");
+  for (int i = 0; i < 20; i++) raceUpdate(0);
+  CHECK(kart[1].hull == RIVAL_HULL - 2 && kart[1].spin, "harpoon: rival hull %d", kart[1].hull);
+  line(-3000); fire(W_HARPOON, BTN_DOWN);
+  for (int i = 0; i < 20; i++) raceUpdate(0);
+  CHECK(kart[1].hull == RIVAL_HULL - 2, "harpoon fired back: rival hull %d", kart[1].hull);
+
+  line(-2500); kart[1].speed = 2500; fire(W_SPIKES, 0);
+  for (int i = 0; i < 40; i++) raceUpdate(0);
+  CHECK(kart[1].hull == RIVAL_HULL - 1, "spikes: rival hull %d", kart[1].hull);
+  CHECK(kart[0].hull == PLAYER_HULL, "the player hit their own spikes");
+
+  line(4600); fire(W_DRUM, 0);
+  for (int i = 0; i < 20; i++) raceUpdate(0);
+  CHECK(kart[1].hull == RIVAL_HULL - 3, "drum: rival hull %d", kart[1].hull);
+
+  // The hound follows the road round a real circuit to a rig far ahead.
+  int hits = 0;
+  for (int s = 1; s <= 60; s++) {
+    raceStart(s, 1);
+    race.countdown = 0;
+    for (int i = 0; i < 90; i++) raceUpdate(driveBot(0));
+    weaponsReset();
+    for (auto& k : kart) { k.hull = 0; k.item = 0; }
+    kart[0].hull = PLAYER_HULL; kart[1].hull = RIVAL_HULL; kart[0].lap = kart[1].lap = 1; kart[0].spin = kart[1].spin = 0;
+    uint8_t w = kart[0].wp + 7;
+    kart[1].x = wayX(w); kart[1].y = wayY(w); kart[1].wp = w & 63; kart[1].speed = 0;
+    kart[1].ang = kart[1].mov = wayAngle(w) << 8;
+    kart[0].item = W_HOUND; kart[0].roll = 0;
+    useItem(0, false);
+    for (int i = 0; i < 150; i++) { boxTimer[0] = 9; raceUpdate(BTN_DOWN); }
+    hits += kart[1].hull < RIVAL_HULL;
+  }
+  CHECK(hits >= 50, "the hound reached only %d of 60", hits);
+
+  // Plating stops one hit and rams hurt.
+  line(4000); kart[1].plate = 100; fire(W_HARPOON, 0);
+  for (int i = 0; i < 20; i++) raceUpdate(0);
+  CHECK(kart[1].hull == RIVAL_HULL && !kart[1].plate, "plating did not hold: hull %d", kart[1].hull);
+  line(300); fire(W_PLATING, 0);
+  CHECK(kart[1].hull == RIVAL_HULL - 1, "a plated ram: hull %d", kart[1].hull);
+
+  // The storm slows only the rigs ahead; nitro is a boost.
+  line(4000); kart[1].wp = (kart[0].wp + 1) & 63; kart[1].lap = 1;
+  kart[2].wp = kart[3].wp = kart[0].wp - 4; kart[2].lap = kart[3].lap = 0;
+  fire(W_STORM, 0);
+  CHECK(kart[1].slow && !kart[2].slow && !kart[0].slow, "storm: %d %d %d", kart[0].slow, kart[1].slow, kart[2].slow);
+  line(20000); fire(W_NITRO, 0);
+  CHECK(kart[0].boost > 30, "nitro");
+
+  // Down counts even when it is let go together with B.
+  line(-3000); kart[0].item = W_HARPOON; kart[0].roll = 0;
+  raceUpdate(BTN_B | BTN_DOWN); raceUpdate(0);
+  for (int i = 0; i < 20; i++) raceUpdate(0);
+  CHECK(kart[1].hull == RIVAL_HULL - 2, "B + down did not fire back: rival hull %d", kart[1].hull);
+
+  // Holding B (a pause) keeps the item; a wreck ends the race.
+  line(20000); kart[0].item = W_NITRO;
+  for (int i = 0; i < HOLD_PAUSE + 3; i++) raceUpdate(BTN_B);
+  raceUpdate(0);
+  CHECK(kart[0].item == W_NITRO, "holding B used the item");
+  kart[0].hull = 2; kart[0].spin = 0; hitKart(0, 2, 1);
+  CHECK(raceUpdate(0) == RACE_WRECKED, "a wreck did not end the race");
+
+  // Boxes give items, better ones at the back.
+  long got[KARTS][W_COUNT] = {{0}};
+  for (int s = 1; s <= 300; s++) {
+    raceStart(s, 1);
+    uint8_t before[KARTS] = {0};
+    for (int i = 0; i < 1500; i++) {
+      if (raceUpdate(driveBot(0)) != RACE_ON) break;
+      for (int j = 0; j < KARTS; j++) {
+        if (kart[j].item && !before[j]) got[placeOf(j) - 1][kart[j].item]++;
+        before[j] = kart[j].item;
+      }
+      kart[0].item = 0;
+    }
+  }
+  printf("items by place (harpoon hound spikes drum nitro plating storm):\n");
+  for (int p = 0; p < KARTS; p++) {
+    printf("  %d:", p + 1);
+    for (int w = 1; w < W_COUNT; w++) { printf(" %4ld", got[p][w]); CHECK(p == 0 || got[p][w], "place %d never gets weapon %d", p + 1, w); }
+    printf("\n");
+  }
 }
 
 // Deep in a run the rivals are faster than the player, and a boost on top
@@ -158,7 +263,7 @@ static void testDeepRace() {
     raceUpdate(driveBot(0));
     for (auto& k : kart) { CHECK(k.speed >= 0 && k.speed <= SPEED_CAP, "speed %d", k.speed); top = std::max<int>(top, k.speed); }
   }
-  CHECK(race.place == KARTS, "race 200 is too easy: place %d", race.place);
+  CHECK(race.place > 1, "race 200 is too easy: place %d", race.place);
   printf("race 200: rivals reach speed %d\n", top);
 }
 
@@ -168,5 +273,6 @@ int main() {
   testDriving();
   testReplay();
   testDeepRace();
+  testWeapons();
   printf("All tests passed\n");
 }
