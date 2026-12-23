@@ -15,7 +15,7 @@ seed, and it ends when you come last or your rig is wrecked.
 - Every circuit comes from a seed you can share, and a run can be put down and
   picked up later.
 
-It runs on an original (non-FX) Arduboy and needs only the Arduboy2 library.
+Made for the original (non-FX) Arduboy. It needs only the Arduboy2 library.
 **Version 1.0.**
 
 ## Controls
