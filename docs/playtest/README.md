@@ -1,6 +1,6 @@
 # Dust 'n Rust: playtest dashboard
 
-Monte Carlo bots on commit `904bad1`, 2026-12-22: 2,000 runs per bot and per build, 4,000 for the perks. Made by `tools/playtest_report.py`; the raw bot output is in [`raw/`](raw/). The bots steer worse than people do, so use these numbers to compare versions of the game, not to predict how far you will get.
+Monte Carlo bots on commit `36f28b0`, 2026-12-23: 2,000 runs per bot and per build, 4,000 for the perks. Made by `tools/playtest_report.py`; the raw bot output is in [`raw/`](raw/). The bots steer worse than people do, so use these numbers to compare versions of the game, not to predict how far you will get.
 
 ## At a glance
 
@@ -17,7 +17,7 @@ Targets from `CLAUDE.md`: the average bot near race 5.5, and no single upgrade t
 
 ![Share of runs still going at each race, per bot](runs_by_race.png)
 
-A run ends when the kart is wrecked or comes last. Every 4th race is a warlord duel.
+A run ends when the rig is wrecked or comes last. Every 4th race is a warlord duel. The bots stop after race 30, so the expert's drop at the end is that limit, and its average would be a little higher without it.
 
 ## Places, race by race (average bot)
 

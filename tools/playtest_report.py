@@ -13,6 +13,7 @@ import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 import matplotlib
@@ -77,9 +78,16 @@ def main():
     os.makedirs(RAW, exist_ok=True)
     subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "test"), "mc"], check=True)
     n = str(RUNS)
-    bots = {b: parse(run(["--runs", n, "--bot", b], "bot_" + b)) for b in BOTS}
-    builds = {b: parse(run(["--runs", n, "--bot", "average", "--build", b], "build_" + b)) for b in BUILDS}
-    perks = parse(run(["--runs", str(RUNS * 2), "--bot", "average", "--perks"], "perks_average"))
+    # Every row is its own process, so run as many at once as there are cores.
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        perks = pool.submit(run, ["--runs", str(RUNS * 2), "--bot", "average", "--perks"], "perks_average")
+        bots = {b: pool.submit(run, ["--runs", n, "--bot", b], "bot_" + b) for b in BOTS}
+        curves = {b: pool.submit(reach_curve, b, RUNS) for b in BOTS}
+        builds = {b: pool.submit(run, ["--runs", n, "--bot", "average", "--build", b], "build_" + b) for b in BUILDS}
+        bots = {b: parse(f.result()) for b, f in bots.items()}
+        builds = {b: parse(f.result()) for b, f in builds.items()}
+        curves = {b: f.result() for b, f in curves.items()}
+        perks = parse(perks.result())
     commit = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"],
                             capture_output=True, text=True).stdout.strip()
 
@@ -88,7 +96,7 @@ def main():
     # 1. How far runs get, per bot.
     fig, ax = plt.subplots(figsize=(7.5, 3.6))
     for b in BOTS:
-        xs, ys = reach_curve(b, RUNS)
+        xs, ys = curves[b]
         ax.step(xs, ys, where="post", label=f"{b} (last race {bots[b]['last']})", color=COLORS[b], lw=2)
     ax.set_xlabel("Race")
     ax.set_ylabel("Runs still going (%)")
@@ -153,7 +161,8 @@ def main():
              "25% above or below an even build.\n")
     L.append("## How far runs get\n")
     L.append("![Share of runs still going at each race, per bot](runs_by_race.png)\n")
-    L.append("A run ends when the kart is wrecked or comes last. Every 4th race is a warlord duel.\n")
+    L.append("A run ends when the rig is wrecked or comes last. Every 4th race is a warlord duel. The bots stop after "
+             "race 30, so the expert's drop at the end is that limit, and its average would be a little higher without it.\n")
     L.append("## Places, race by race (average bot)\n")
     L.append("![Average bot's places in races 1 to 10](places_average.png)\n")
     L.append("| Race | Runs | 1st | 2nd | 3rd | 4th | Wrecked |")

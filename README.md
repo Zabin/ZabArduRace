@@ -18,15 +18,6 @@ seed, and it ends when you come last or your rig is wrecked.
 Made for the original (non-FX) Arduboy. It needs only the Arduboy2 library.
 **Version 1.0.**
 
-## Playtest results
-Bots play thousands of seeded runs through the real game code. The
-[playtest dashboard](docs/playtest/README.md) has the numbers and charts: how
-far each bot gets, places race by race, what each garage build and perk is
-worth, and weapon hit rates. The average bot reaches race 5.3 on average,
-the expert 22.2.
-
-![Share of runs still going at each race, per bot](docs/playtest/runs_by_race.png)
-
 ## Controls
 | Button | In a race |
 |---|---|
@@ -128,6 +119,15 @@ CONTINUE on the title takes you back to the garage. A lost run is gone.
 - With 8 shots and drops on the track, a new one replaces the oldest drop.
 - The bots in the Monte Carlo steer worse than people do. Use them to
   compare rules, not to predict how far you will get.
+
+## Playtest results
+Bots play thousands of seeded runs through the real game code. The
+[playtest dashboard](docs/playtest/README.md) has the numbers and charts: how
+far each bot gets, places race by race, what each garage build and perk is
+worth, and weapon hit rates. The average bot reaches race 5.3 on average,
+the expert 22.2.
+
+![Share of runs still going at each race, per bot](docs/playtest/runs_by_race.png)
 
 ## Building and testing
 - `tools/build_hex.sh` builds `build/DustNRust/DustNRust.hex` and prints its
