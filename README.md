@@ -18,6 +18,15 @@ seed, and it ends when you come last or your rig is wrecked.
 Made for the original (non-FX) Arduboy. It needs only the Arduboy2 library.
 **Version 1.0.**
 
+## Playtest results
+Bots play thousands of seeded runs through the real game code. The
+[playtest dashboard](docs/playtest/README.md) has the numbers and charts: how
+far each bot gets, places race by race, what each garage build and perk is
+worth, and weapon hit rates. The average bot reaches race 5.3 on average,
+the expert 22.2.
+
+![Share of runs still going at each race, per bot](docs/playtest/runs_by_race.png)
+
 ## Controls
 | Button | In a race |
 |---|---|
@@ -126,7 +135,8 @@ CONTINUE on the title takes you back to the garage. A lost run is gone.
 - `make -C test`: unit tests. `make -C test sim`: the whole sketch on a mock
   Arduboy, with screenshots in `test/shots/`.
 - `make -C test mc && test/mc --bot average --perks`: Monte Carlo bots, who shop
-  in the garage (`--build engine` and so on).
+  in the garage (`--build engine` and so on). `python3 tools/playtest_report.py`
+  runs them all and rewrites the dashboard in `docs/playtest/` (needs matplotlib).
 - `make -C emulator test`: the real .hex in the Ardens emulator, and a build
   with a bot driving and fighting, to measure the frame rate.
 - `make -C emulator web-test`: a one-file browser player in `build/web/`.

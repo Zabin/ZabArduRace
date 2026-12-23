@@ -43,6 +43,10 @@ Tooling was copied (not shared) from ZabArduMaze and ZabArduDungeonCrawler
   race 1 about right (and the first couple of races good), so keep the average
   near 5.5. The drifter bot drifts every bend with a person's reactions: use it
   for `DRIFT_*`.
+- `python3 tools/playtest_report.py` (about a minute; needs matplotlib)
+  runs every bot and build and rewrites `docs/playtest/`, the playtest
+  dashboard linked from the README. Rerun and commit it after any game or
+  tuning change, with fresh README screenshots if the screens changed.
 - `make -C emulator web-test`: the browser player in headless Chromium.
 - They are independent: run them side by side.
 

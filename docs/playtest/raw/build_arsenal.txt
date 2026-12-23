@@ -1,0 +1,15 @@
+average  2000 runs: last race 4.4 on average, 83 s a race, 8.6% of it in the sand, 60% close finishes
+           3.6 damage taken a race, 1.27 rivals wrecked a race
+           12.3 scrap a race, 4.4 hull points mended a run, 5.8 levels bought a run
+  hits per use: harpoon 0.30 hound 0.62 spikes 0.72 drum 0.67 plating 0.38 storm 1.85
+  race  runs   1st   2nd   3rd   4th  wreck
+     1  2000   55%   21%   13%    9%    3%
+     2  1769   46%   22%   14%    7%   11%
+     3  1451   40%   24%   15%    6%   14%
+     4  1149   49%   32%    0%    0%   19%  duel
+     5   561   32%   30%   20%    6%   11%
+     6   462   39%   28%   14%    7%   12%
+     7   375   39%   27%   14%    7%   12%
+     8   303   49%   35%    0%    0%   16%  duel
+     9   147   55%   24%   12%    7%    3%
+    12   111   62%   37%    0%    0%    1%  duel
