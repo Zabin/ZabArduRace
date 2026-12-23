@@ -4,8 +4,8 @@ Arduboy (ATmega32u4, non-FX) wasteland combat racer: kart-style, seen from
 behind over a rotating ground, as a seeded roguelike run with upgrade trees.
 The sketch is in `DustNRust/` and needs only the Arduboy2 library. Player docs:
 `README.md`. Design, the user's decisions, the trees and the phases:
-`docs/DESIGN.md`. Phases 1 to 5 are done (the whole game plays);
-phase 6, balance and polish after play tests, is next.
+`docs/DESIGN.md`. All six phases are done: this is version 1.0.
+Ideas left over are at the end of the design's phase list.
 All names, art and sound are original: nothing from any film or game.
 
 Tooling was copied (not shared) from ZabArduMaze and ZabArduDungeonCrawler
@@ -76,7 +76,9 @@ Tooling was copied (not shared) from ZabArduMaze and ZabArduDungeonCrawler
   lengths for 30 fps). `text.*`, `font.h`: small text on Arduboy2Base,
   sizes 1 and 2, written column by column (pixel by pixel was too slow).
 - `sprites.h` and `logo.h` are generated: edit `tools/gen_sprites.py` and
-  `tools/gen_logo.py`, then run them.
+  `tools/gen_logo.py`, then run them. `tools/gen_images.py` makes the README's
+  pictures from `test/shots/` and the AUTOPLAY build; rerun it after a visible
+  change (its `CLIP` picks the stretch of the moving picture).
 
 ## Working conventions
 - Branch `claude/dazzling-cerf-26yb6a`, draft PR Zabin/ZabArduRace#1. Keep

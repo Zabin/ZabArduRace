@@ -1,20 +1,22 @@
 # Dust 'n Rust
 A wasteland combat racer for the Arduboy.
 
+![A race: a fuel drum hits, a box gives one back, and it takes the lead](docs/img/play.gif)
+
 Kart-style racing seen from behind your rig, over a ground that turns with
-you. It is a roguelike: a run is a chain of races on seeded, generated
-circuits, and it ends when you come last or your rig is wrecked. It runs on an original (non-FX)
-Arduboy and needs only the Arduboy2 library.
+you. It is a roguelike: a run is a chain of races on circuits generated from a
+seed, and it ends when you come last or your rig is wrecked.
 
-![Title, start, racing, a drift, the pause map](docs/img/slice.png)
+- Drift through the bends and let go for a boost.
+- Seven weapons from item boxes, from harpoons to dust storms.
+- A garage between races: mend the hull, or build up speed, handling and
+  weapons with 18 perks to choose from.
+- A duel with a warlord every 4th race.
+- Every circuit comes from a seed you can share, and a run can be put down and
+  picked up later.
 
-![An item held, item boxes, plating, a hound and a fuel drum in flight, a rival ahead](docs/img/weapons.png)
-
-![The garage, a perk to pick, a warlord, a duel won, a suspended run](docs/img/run.png)
-
-**Status: phase 5 of 6.** The whole game plays: races, weapons, the garage with
-its upgrade trees, and the warlords. What is left is polish and balance after
-play tests: see `docs/DESIGN.md`.
+It runs on an original (non-FX) Arduboy and needs only the Arduboy2 library.
+**Version 1.0.**
 
 ## Controls
 | Button | In a race |
@@ -25,13 +27,17 @@ play tests: see `docs/DESIGN.md`.
 | B (tap) | Use the item you hold |
 | B with Down | Drop it behind you, or fire a harpoon backwards |
 | B (title, garage) | What each weapon does |
-| B (hold) | Pause and see the circuit. Press A as well to quit the run |
+| B (hold) | Pause and see the circuit. Press A as well to quit to the title; the run is kept |
+
+![The title, the start, a rival alongside, a drift, the pause map, the result](docs/img/race.png)
 
 Sand halves your speed. Lost in it? The arrows at the top point back to
 the road. Come 3rd or better in 3 laps to go on to the garage and the next race,
 where the rivals are a little faster. Wreck every rival and you win on the spot.
 
 ## Weapons
+![The weapon list, a harpoon ready, a hound's hit, a drum in flight, driving over spikes, plating](docs/img/weapons.png)
+
 Drive through a crossed box to get an item. You hold one at a time, and the
 further back you are, the better the odds of a strong one.
 
@@ -51,9 +57,12 @@ names the weapon when you are hit or hit a rival.
 
 The bar at the top left is your hull: 10 points to start with, against 6 for a
 rival (more as the run goes on).
+
 `!` marks beside your rig and a pip mean a shot is coming from behind.
 
 ## The garage
+![The garage, a perk to pick, a warlord at the start, the duel, a warlord beaten, a run to go on with](docs/img/run.png)
+
 Damage stays with you from race to race. After each one you are paid in scrap:
 10, 8 or 6 by place, 5 for each rig you wreck, and 1 for a box you drive
 through with your hands full. Spend it on:
@@ -74,6 +83,14 @@ The bottom line in the garage takes turns showing the perks you hold.
 Every 4th race is a duel with one of four warlords: Grind (spikes and drums),
 Kennel (hounds), Bulwark (plating) and Sirocco (dust storms). Beat them over
 the line or wreck them; second place ends the run. Winning pays 12 extra.
+
+## Tips
+- Mend the hull before a duel. A warlord carries more hull than you do.
+- Drift only as long as the bend lasts. Sand wipes out the boost you have
+  charged.
+- In front, keep spikes for whoever is behind you. At the back, save nitro for
+  a straight.
+- Plating is worth holding until you hear a shot coming.
 
 ## Seeds and saving
 On the title, up and down choose a row. On SEED, left and right change it by
@@ -113,6 +130,7 @@ CONTINUE on the title takes you back to the garage. A lost run is gone.
 - `make -C emulator test`: the real .hex in the Ardens emulator, and a build
   with a bot driving and fighting, to measure the frame rate.
 - `make -C emulator web-test`: a one-file browser player in `build/web/`.
+- `tools/gen_images.py` makes the pictures on this page (needs Pillow).
 
 The tooling comes from ZabArduMaze and Emberdeep. The emulator is
 [Ardens](https://github.com/tiberiusbrown/Ardens) by Peter Brown (MIT).

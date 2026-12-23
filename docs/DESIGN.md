@@ -188,8 +188,9 @@ starts at 0x250, so all three keep their saves on one Arduboy.
 3. **Weapons and hull** (done)**:** item boxes, the 7 weapons, damage, wrecks.
 4. **The run** (done)**:** scrap, garage, trees, perks, scaling, suspend save.
 5. **Warlords** (done)**.**
-6. **Balance and polish:** full Monte Carlo and dashboard, art, sound, wasteland
-   scenery, a real-hardware check.
+6. **Balance and polish** (done for 1.0)**:** Monte Carlo tuning, and the changes
+   from the first play test: weapon hints and a calmer drift. Left for later: a
+   Monte Carlo dashboard, more wasteland scenery and a sprite for each warlord.
 
 If flash runs out, the first cuts are Spike trail, Skid plate, the Dust storm
 and the hills on the horizon.
