@@ -1,0 +1,24 @@
+expert   2000 runs: last race 22.2 on average, 61 s a race, 0.1% of it in the sand, 15% close finishes
+           2.2 damage taken a race, 1.74 rivals wrecked a race
+           22.3 scrap a race, 21.3 hull points mended a run, 23.7 levels bought a run
+  hits per use: harpoon 0.17 hound 0.33 spikes 1.12 drum 0.73 plating 0.24 storm 1.62
+  race  runs   1st   2nd   3rd   4th  wreck
+     1  2000   97%    0%    0%    0%    3%
+     2  1944   95%    0%    0%    0%    4%
+     3  1857   99%    0%    0%    0%    1%
+     4  1842   94%    0%    0%    0%    6%  duel
+     5  1738   99%    0%    0%    0%    1%
+     6  1724  100%    0%    0%    0%    0%
+     7  1721  100%    0%    0%    0%    0%
+     8  1713   99%    0%    0%    0%    1%  duel
+     9  1695  100%    0%    0%    0%    0%
+    12  1678  100%    0%    0%    0%    0%  duel
+    13  1677  100%    0%    0%    0%    0%
+    16  1648   99%    0%    0%    0%    1%  duel
+    17  1632   98%    1%    0%    0%    1%
+    20  1568   97%    1%    0%    0%    2%  duel
+    21  1523   88%    9%    1%    0%    2%
+    24  1410   67%   25%    0%    0%    8%  duel
+    25   948   67%   23%    6%    1%    2%
+    28   810   35%   64%    0%    0%    1%  duel
+    29   282   35%   43%   17%    4%    1%

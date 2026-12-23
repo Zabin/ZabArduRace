@@ -1,0 +1,49 @@
+# The bot build (AUTOPLAY) deep in a run: a suspended run with every tree
+# full is put in the save (0x258 = 600: magic, race, seed 2, scrap, hull,
+# levels 3, picks 2), continued from the title, raced, then a warlord.
+frames 90
+poke-eeprom 600 0xA7
+poke-eeprom 601 11
+poke-eeprom 602 0xEF
+poke-eeprom 603 0xBE
+poke-eeprom 604 40
+poke-eeprom 605 14
+poke-eeprom 606 9
+poke-eeprom 607 9
+poke-eeprom 608 9
+poke-eeprom 609 0xA5
+poke-eeprom 610 0x00
+reset
+frames 60
+shot late_title
+press A
+frames 10
+shot late_garage
+press UP
+press A
+frames 260
+mark
+frames 1300
+shot late1
+expect-load 97
+mark
+frames 1300
+shot late2
+expect-load 97
+frames 3600
+shot late3
+expect-eeprom 601 12
+press A
+frames 10
+press UP
+frames 4
+shot late4
+press A
+frames 60
+shot late_warlord
+frames 200
+mark
+frames 1300
+shot late5
+expect-load 97
+expect-stack-free 200
